@@ -1,0 +1,2146 @@
+<!doctype html>
+<!--
+  Thesis: Two readings of "bank" lead to one calculation, not a glossary.
+  Visual language: Paper, ink, rose for the selected evidence, measured lines for weights.
+  Story: Mix messages by hand, learn how weights arise, then name the three projections.
+  First view: Title and start control beside a switchable illustration, above a ruled lesson index.
+  Form: A short, offline AC Tutorials field guide with a step-through calculation.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="author" content="Antonio Criminisi">
+<title>Attention in Transformers | AC Tutorials</title>
+<script>
+  (() => {
+    const param = new URLSearchParams(window.location.search).get("scoutTheme");
+    const theme =
+      param || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    document.documentElement.setAttribute("data-theme", theme);
+  })();
+</script>
+<style>
+:root {
+  color-scheme: light;
+  --cp-bg: #f7f4ef;
+  --cp-bg-elevated: #fcfbf8;
+  --cp-surface: #ffffff;
+  --cp-surface-soft: #f5f5f5;
+  --cp-border: #dedede;
+  --cp-border-strong: #919191;
+  --cp-text: #242424;
+  --cp-text-muted: #5c5c5c;
+  --cp-text-soft: #6f6f6f;
+  --cp-accent: #b11f4b;
+  --cp-accent-hover: #9a1a41;
+  --cp-accent-soft: rgba(177, 31, 75, 0.08);
+  --cp-accent-fg: #ffffff;
+  --cp-success: #16a34a;
+  --cp-danger: #dc2626;
+  --cp-warning: #f59e0b;
+  --cp-link: #0078d4;
+  --cp-shadow: 0 18px 48px rgba(0, 0, 0, 0.12);
+  --cp-overlay: rgba(255, 255, 255, 0.8);
+  --cp-panel: rgba(255, 255, 255, 0.86);
+  --cp-panel-strong: rgba(255, 255, 255, 0.96);
+  --cp-sheen: rgba(255, 255, 255, 0.55);
+  --cp-highlight: rgba(177, 31, 75, 0.12);
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --cp-bg: #3d3b3a;
+  --cp-bg-elevated: #343231;
+  --cp-surface: #292929;
+  --cp-surface-soft: #2e2e2e;
+  --cp-border: #474747;
+  --cp-border-strong: #5f5f5f;
+  --cp-text: #dedede;
+  --cp-text-muted: #919191;
+  --cp-text-soft: #b0b0b0;
+  --cp-accent: #fd8ea1;
+  --cp-accent-hover: #fb7b91;
+  --cp-accent-soft: rgba(253, 142, 161, 0.14);
+  --cp-accent-fg: #1a1a1a;
+  --cp-success: #4ade80;
+  --cp-danger: #f87171;
+  --cp-warning: #fbbf24;
+  --cp-link: #4da6ff;
+  --cp-shadow: 0 18px 48px rgba(0, 0, 0, 0.32);
+  --cp-overlay: rgba(41, 41, 41, 0.88);
+  --cp-panel: rgba(41, 41, 41, 0.72);
+  --cp-panel-strong: rgba(41, 41, 41, 0.96);
+  --cp-sheen: rgba(255, 255, 255, 0.04);
+  --cp-highlight: rgba(253, 142, 161, 0.12);
+}
+html[data-theme="light"] {
+  --cp-bg-cool: color-mix(in srgb, var(--cp-surface-soft) 95%, var(--cp-link));
+  --cp-bg: color-mix(in srgb, var(--cp-bg-cool) 72%, var(--cp-surface));
+  --cp-bg-light: color-mix(in srgb, var(--cp-bg-cool) 45%, var(--cp-surface));
+}
+/* Colour roles in the panels: receiver (crimson), senders and messages (blue), scores and weights (amber). */
+html {
+  --role-receiver: var(--cp-accent);
+  --role-receiver-soft: var(--cp-accent-soft);
+  --role-sender: var(--cp-link);
+  --role-sender-soft: color-mix(in srgb, var(--cp-link) 12%, transparent);
+  --role-weight: color-mix(in srgb, var(--cp-warning) 55%, var(--cp-text));
+  --role-weight-fill: var(--cp-warning);
+  --role-weight-soft: color-mix(in srgb, var(--cp-warning) 20%, transparent);
+  --role-weight-ink: var(--cp-text);
+}
+html[data-theme="dark"] { --role-weight-ink: var(--cp-surface); }
+* { box-sizing: border-box; }
+html { accent-color: var(--cp-accent); }
+body {
+  margin: 0; background: var(--cp-bg); color: var(--cp-text);
+  font: 17px/1.55 "Segoe UI", Aptos, Calibri, -apple-system, BlinkMacSystemFont, sans-serif;
+}
+html[data-theme="light"] body {
+  background-image: linear-gradient(125deg, var(--cp-bg-light), var(--cp-bg-cool) 45%, var(--cp-bg) 72%, var(--cp-bg-light));
+  background-attachment: fixed;
+}
+html[data-theme="dark"] body { --cp-text-muted: var(--cp-text-soft); }
+main, header, footer { padding-inline: clamp(28px, 3.5vw, 72px); }
+h1, h2, h3, p, figure { margin: 0; }
+h1, h2, h3 { line-height: 1.15; text-wrap: balance; }
+p { max-width: 70ch; text-wrap: pretty; }
+button, summary, input[type="range"] { cursor: pointer; -webkit-tap-highlight-color: var(--cp-accent-soft); }
+button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  font: inherit; font-weight: 600; font-size: 15px; color: inherit;
+  padding: 8px 14px; min-height: 40px; border-radius: .625rem;
+  background: var(--cp-surface); border: 1px solid var(--cp-border);
+  transition: background-color .15s, color .15s, border-color .15s;
+}
+button:hover { color: var(--cp-accent); border-color: var(--cp-accent); }
+button.primary, button[aria-pressed="true"] {
+  background: var(--cp-accent); color: var(--cp-accent-fg); border-color: var(--cp-accent);
+}
+button.primary:hover, button[aria-pressed="true"]:hover { background: var(--cp-accent-hover); }
+.plain { background: none; border: none; padding-inline: 4px; }
+:focus-visible { outline: 3px solid var(--cp-accent); outline-offset: 4px; }
+[hidden] { display: none !important; }
+svg { display: block; max-width: 100%; }
+.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.row, .spread, .mast, .brand, .group { display: flex; align-items: center; gap: 12px; }
+.spread, .mast { justify-content: space-between; }
+.spread, .row { flex-wrap: wrap; }
+.mast { padding: 20px 0; border-bottom: 1px solid var(--cp-border); }
+.brand { font-size: 19px; font-weight: 650; letter-spacing: -.03em; gap: 10px; }
+.brand svg { width: 42px; color: var(--cp-accent); }
+.cover { display: grid; grid-template-columns: 1fr 1.1fr; gap: 40px; align-items: center; padding: 44px 0 52px; }
+h1 { font-size: clamp(40px, 5.25vw, 64px); font-weight: 650; line-height: 1.02; letter-spacing: -.04em; text-wrap: normal; }
+h1 span { color: var(--cp-accent); display: block; }
+.intro p { margin-top: 20px; color: var(--cp-text-muted); max-width: 43ch; font-size: 18px; }
+.intro .byline { margin: 12px 0 0; font-size: 1em; color: var(--cp-text); align-items: baseline; row-gap: 0; }
+.intro .view-hint { margin-top: 20px; font-size: 14px; color: var(--cp-text-soft); }
+.intro .author { display: inline-grid; }
+.subtle, .note { font-size: 15px; color: var(--cp-text-muted); }
+.scene { margin: auto; width: 100%; max-width: 820px; }
+.scene svg { width: 100%; overflow: visible; stroke: var(--cp-text); stroke-width: 1.45; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.scene .ink { stroke: var(--cp-accent); }
+.paper { fill: var(--cp-bg); }
+.scene .fine { stroke-width: .95; }
+.scene .wash { fill: var(--cp-highlight); stroke: none; }
+.scene text { font: 600 18px "Segoe UI", Aptos, Calibri, sans-serif; fill: var(--cp-accent); stroke: none; }
+.scene .trace { stroke-dasharray: 1; animation: draw .38s ease-out both; }
+@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.choice { display: inline-flex; padding: 3px; background: var(--cp-surface); border: 1px solid var(--cp-border); border-radius: 13px; gap: 4px; }
+.choice button { min-width: 0; line-height: 1.25; border: none; }
+.choice button:not([aria-pressed="true"]) { background: none; }
+.scene figcaption { display: flex; justify-content: center; margin-top: 8px; }
+.scene button { font-size: 16px; padding: 10px 20px; }
+details { border-top: 1px solid var(--cp-border); scroll-margin-top: 12px; }
+details:last-of-type { border-bottom: 1px solid var(--cp-border); }
+summary {
+  display: grid; grid-template-columns: 48px 1fr auto 24px; align-items: center; gap: 12px;
+  list-style: none; min-height: 64px; padding: 12px 4px;
+}
+summary::-webkit-details-marker { display: none; }
+summary::after {
+  content: "+"; font: 300 28px/1 "Segoe UI", sans-serif;
+  color: var(--cp-text-muted); text-align: center;
+}
+details[open] summary::after { content: "\2212"; }
+summary:hover .topic, details[open] .topic, summary:hover::after { color: var(--cp-accent); }
+.index { font-family: Consolas, "Courier New", Courier, monospace; font-variant-numeric: tabular-nums; }
+.index { color: var(--cp-accent); font-size: 16px; }
+.topic { font-size: clamp(20px, 2.2vw, 25px); line-height: 1.25; letter-spacing: -.025em; font-weight: 620; }
+summary .subtle { margin-right: 16px; }
+.lesson { margin: 4px 0 36px; }
+.lesson, .prose { display: grid; gap: 20px; align-content: start; }
+.lesson > *, .prose > * { min-width: 0; }
+.lesson:has(+ .lesson) { margin-bottom: 0; }
+.lesson + .lesson { margin-top: 20px; }
+.lesson > p, .prose > p, .prose .matrix-work > p, .lab .matrix-work > p, .lab > p.note { max-width: none; }
+.lab { padding: clamp(14px, 2.4vw, 26px); background: var(--cp-surface); border: 1px solid var(--cp-border); border-radius: 16px; }
+.lab > * + * { margin-top: 16px; }
+.lab .choice { background: var(--cp-bg-elevated); }
+.lab .choice button { font-size: 14px; min-height: 36px; padding: 6px 12px; }
+.lab h3 { font-size: 19px; font-weight: 650; letter-spacing: -.015em; }
+/* One maths typeface for every number, symbol and formula. Upright text uses Cambria Math, so HTML formulas
+   match MathML glyph for glyph; italic variables use Cambria, which has a true italic. */
+math { font-family: "Cambria Math", Cambria, "Times New Roman", serif; font-size: 1.1em; }
+.math, .num, .vector, .position, output, sub, sup {
+  font-family: "Cambria Math", Cambria, "Times New Roman", serif; font-variant-numeric: lining-nums tabular-nums;
+}
+i:not(.bar i) { font-family: Cambria, "Cambria Math", "Times New Roman", serif; }
+.math, .position, i:not(.bar i), .vector { font-size: 1.1em; }
+:is(.math, .num, .position, sub, sup, .vector, output) :is(i, .vector, .math, .position) { font-size: 1em; }
+sub, sup { font-size: .72em; line-height: 0; position: relative; vertical-align: baseline; }
+sub { top: .24em; }
+sup { top: -.5em; }
+:is(sub, sup) :is(sub, sup) { font-size: .8em; }
+.formula { display: flex; align-items: center; gap: 12px 24px; flex-wrap: wrap; justify-content: center; padding: 8px 0; }
+.math.nowrap, #multiplication .nowrap { white-space: nowrap; }
+.formula math, math[display="block"], .formula.math, .score-example.math { font-size: 1.38rem; }
+.formula.math.small { font-size: 1.15rem; column-gap: 12px; }
+.accent, .is-receiver { color: var(--role-receiver); }
+.is-sender { color: var(--role-sender); }
+.is-weight { color: var(--role-weight); }
+.note strong { color: var(--cp-text); }
+.vector, .position { white-space: nowrap; }
+.lookup { display: grid; grid-template-columns: 1fr 20px .6fr 20px 1fr 20px 2.8fr; gap: 16px 8px; align-items: center; text-align: center; }
+.lookup .input-row, .lookup .vector, .lookup .axes { display: flex; gap: 4px; align-items: center; justify-content: center; }
+.lookup .input-row > :first-child { width: clamp(42px, 3vw, 54px); }
+.lookup .num, .lookup .math { white-space: nowrap; }
+.lookup .vector span, .states td.num { background: var(--cp-surface-soft); padding: 6px 0; border-radius: 4px; }
+.lookup .vector span, .lookup .axes span { width: clamp(64px, 6vw, 100px); }
+.word { font-weight: 650; }
+.lookup .clue, .clue .word { color: var(--role-sender); }
+.lookup .clue .vector span { background: var(--role-sender-soft); }
+.lookup .subtle { font-size: 14px; }
+#tokens .formula { gap: 4px 8px; align-items: baseline; }
+.arrow { color: var(--cp-text-muted); }
+.animating .lookup > :not(.subtle) { animation: reveal .12s ease-out both; animation-delay: var(--delay); }
+.meaning { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; gap: 8px; align-items: center; text-align: center; padding-top: 16px; border-top: 1px solid var(--cp-border); }
+.meaning .subtle { display: block; margin-bottom: 4px; }
+.meaning .icon { color: var(--cp-text-muted); }
+.animating .meaning > div:nth-child(3) { animation: reveal .12s .2s ease-out both; }
+.animating .meaning > div:last-child { animation: reveal .12s .26s ease-out both; }
+@keyframes reveal { from { opacity: 0; transform: translateX(-10px); } }
+.triplet { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; text-align: center; }
+.triplet > div { display: grid; justify-items: center; align-content: start; gap: 6px; }
+.result { text-align: center; font-size: 19px; }
+.result .vector { color: var(--cp-accent); font-weight: 600; }
+.wires { margin: 0 auto; height: 56px; width: 100%; stroke: var(--role-sender); fill: none; }
+.wires path { vector-effect: non-scaling-stroke; stroke-linecap: round; }
+.animating .wires { animation: flow .36s ease-in-out both; }
+@keyframes flow { from { clip-path: inset(0 0 100%); } to { clip-path: inset(0); } }
+@keyframes arrive { from { opacity: .2; transform: translateY(-6px); } }
+.mix-matrix { --receiver-width: 32%; width: 100%; max-width: 32em; justify-self: center; table-layout: fixed; border-spacing: 0; text-align: center; }
+.mix-matrix col { width: var(--receiver-width); }
+.mix-matrix th { font-weight: 600; }
+.mix-matrix .math { font-size: 1.4em; }
+.mix-matrix thead tr:last-child th { padding-bottom: 8px; }
+.mix-matrix tbody { position: relative; }
+.mix-matrix tbody td { padding: 6px 0; background: var(--cp-surface); }
+.mix-matrix tbody tr:last-child > * { color: var(--cp-accent); background: var(--cp-highlight); font-weight: 600; }
+.mix-matrix #neighborWeight { color: var(--role-weight-ink); background: var(--role-weight-fill); }
+.mix-matrix thead .mix-clue { color: var(--role-sender); }
+.mix-forms { align-items: stretch; column-gap: clamp(24px, 5vw, 72px); }
+.mix-forms > div { display: grid; grid-template-rows: auto 1fr; place-items: center; gap: 8px; }
+.mix-sources { display: grid; grid-template-columns: 1fr 1fr; text-align: center; gap: 8px; }
+.mix-sources > div { display: grid; gap: 4px; justify-items: center; }
+.mix-sources .word { font-size: 20px; }
+.mix-sources output { font-weight: 700; }
+#mixer .wires { height: 80px; margin: 8px 0; }
+#mixer .wires path { transition: stroke-width .15s; }
+#mixer .wire-wrap { position: relative; }
+#mixer .wire-label { position: absolute; top: 2px; transform: translateX(-50%); font-size: 13px; font-style: italic; color: var(--cp-text-muted); pointer-events: none; }
+#mixer .result { margin-top: 0; text-wrap: balance; }
+#mixer .controls { justify-content: center; padding-top: 12px; border-top: 1px solid var(--cp-border); }
+#mixer .controls input { max-width: 360px; }
+#mixPercent { min-width: 4ch; text-align: right; font-weight: 600; }
+#mixer .mix-sources #sender, #senderMessage, #clueLabel { color: var(--role-sender); }
+#strength { accent-color: var(--role-weight-fill); }
+#mixer.animating .mix-sources output { animation: arrive .2s ease-out both; }
+#mixer.animating .wires { animation-delay: .18s; }
+#mixer.animating .result { animation: arrive .2s .5s ease-out both; }
+.mix-map { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 20px; }
+.mix-map figcaption { display: grid; gap: 12px; max-width: 34ch; }
+.embedding-map { width: 100%; max-width: 380px; justify-self: center; font-size: 15px; fill: var(--cp-text); }
+#mapAxes .grid { stroke: var(--cp-border); fill: none; }
+#mapAxes .axis { stroke: var(--cp-border-strong); fill: none; }
+#mapAxes .ticks { font-size: 13px; fill: var(--cp-text-muted); }
+.embedding-map .guide { stroke: var(--cp-accent); stroke-dasharray: 4 4; fill: none; }
+#mapReferences .start { stroke: var(--cp-text); stroke-width: 1.5; fill: var(--cp-surface); }
+html[data-clue="river"] { --river-dot: var(--role-sender); }
+html[data-clue="savings"] { --savings-dot: var(--role-sender); }
+.embedding-map .marker { fill: var(--cp-accent); font-weight: 700; }
+:is(#mapAxes, #mapReferences, #bankMarker) text { paint-order: stroke; stroke: var(--cp-surface); stroke-width: 3px; }
+.bank-motion { transform: var(--bank-point); transition: transform .12s ease-out; }
+#mixer.animating .bank-motion { animation: move-bank .32s cubic-bezier(.2,.7,.3,1) .27s backwards; }
+@keyframes move-bank { from { transform: translate(0, 0); } }
+#mixArithmetic, #attnArithmetic, #qkvArithmetic { display: grid; gap: 8px; font-variant-numeric: tabular-nums; }
+#mixArithmetic b, #attnArithmetic b, #qkvArithmetic b { display: block; font: 600 15px "Segoe UI", Aptos, Calibri, sans-serif; }
+#mixArithmetic strong, #attnArithmetic strong, #qkvArithmetic strong { color: var(--cp-accent); }
+#attnArithmetic > * { display: grid; gap: 8px; }
+/* Worked-out sums sit a step below the body text so they support the visuals rather than compete with them. */
+:is(#mixArithmetic, #attnArithmetic, #qkvArithmetic, #pairScore, .products, .breakdown .math, #inputX .coordinates) { font-size: 15.5px; line-height: 1.5; }
+.states { width: 100%; border-spacing: 4px 8px; text-align: center; font-size: min(1em, 18px); }
+.states th { font-weight: 600; }
+.states th:first-child { text-align: left; }
+.states td.num { width: 15%; min-width: 7.5ch; }
+.states tr:not(:first-child) .num { color: var(--cp-accent); background: var(--cp-accent-soft); font-weight: 600; }
+.states tr > :last-child { padding-left: 12px; text-align: left; }
+#mixer.animating .states tbody tr:nth-child(2) { animation: arrive .2s .68s ease-out both; }
+#mixer.animating .states tbody tr:last-child { animation: arrive .2s .9s ease-out both; }
+.score-inputs { width: 100%; border-spacing: 4px; text-align: center; }
+.phases { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.phase { display: grid; gap: 6px; align-content: start; padding: 14px 18px; background: var(--cp-surface); border: 1px solid var(--cp-border); border-radius: 10px; }
+.phase:first-child { background: var(--cp-surface-soft); border-style: dashed; border-color: var(--cp-border-strong); }
+.phase > b { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--cp-text-muted); }
+.phase > p { font-size: 15px; color: var(--cp-text-soft); }
+.phase ul { gap: 4px; margin-top: 4px; }
+.score-inputs th { font-weight: 600; }
+.score-inputs tr:not(.subtle) > :first-child { text-align: left; }
+.score-inputs td.num { width: 16%; background: var(--cp-surface); border-radius: 4px; padding-block: 4px; }
+.score-inputs .row-name, .score-inputs td.row-name.math { width: auto; background: none; text-align: right; white-space: nowrap; padding-inline-end: 4px; }
+.score-inputs td.factor { color: var(--cp-accent-fg); background: var(--role-receiver); font-weight: 700; }
+.score-inputs td.factor.from-sender { background: var(--role-sender); }
+#qkvRows td { width: 19%; }
+#qkvRows .clue td { background: var(--role-sender-soft); font-weight: 600; }
+#qkvRows .clue td:nth-child(2), #qkvRows .clue td:nth-child(3) { color: var(--role-sender); }
+#qkvRows .clue td:nth-child(n+4) { color: var(--role-weight); }
+.big-idea { padding: 14px 18px; border-left: 4px solid var(--cp-accent); background: var(--cp-accent-soft); border-radius: 0 10px 10px 0; font-size: 1.06em; }
+.prose ul, .prose ol { display: grid; gap: 8px; margin: 0; padding-left: 1.3em; }
+.prose ul.toy-list { gap: 4px; font-size: 15px; }
+.prose li::marker { color: var(--cp-accent); }
+#attnMap .bank-motion { transition: transform .4s cubic-bezier(.2,.7,.3,1); }
+.lining-arrows path { fill: none; stroke-width: 2.5; stroke-linecap: round; }
+.lining-arrows marker path { stroke: none; }
+.lining-arrows #headBank path { fill: var(--cp-accent); }
+.lining-arrows #headClue path { fill: var(--role-sender); }
+.lining-arrows .to-bank { stroke: var(--cp-accent); }
+.lining-arrows .to-clue { stroke: var(--role-sender); }
+.lining-arrows .angle { stroke: var(--cp-text-muted); stroke-width: 1.2; }
+.lining-arrows text { font-size: 13px; fill: var(--cp-text-muted); text-anchor: middle; dominant-baseline: central; paint-order: stroke; stroke: var(--cp-surface); stroke-width: 3px; }
+html[data-clue="river"] .lining-arrows .to-savings, html[data-clue="savings"] .lining-arrows .to-river { display: none; }
+#player .mix-map { padding-top: 16px; border-top: 1px solid var(--cp-border); }
+.lining-arrows #headQkv path { fill: var(--cp-accent); }
+.lining-arrows #headQkvClue path { fill: var(--role-sender); }
+.lining-arrows #headQkvOld path { fill: var(--cp-text-muted); }
+.lining-arrows .was-bank { stroke: var(--cp-text-muted); stroke-width: 2; stroke-dasharray: 5 5; }
+#qkvOldPoint circle { fill: var(--cp-surface); stroke: var(--cp-text-muted); stroke-width: 1.5; }
+#qkvOldPoint text { font-size: 13px; fill: var(--cp-text-muted); text-anchor: middle; paint-order: stroke; stroke: var(--cp-surface); stroke-width: 3px; }
+#qkvFigure { margin-block: 24px; padding: clamp(14px, 2.4vw, 26px); background: var(--cp-surface); border: 1px solid var(--cp-border); border-radius: 16px; }
+#qkvFigure figcaption .plain { justify-self: start; }
+.score-inputs thead th .note { display: block; font-size: 13px; font-weight: 400; line-height: 1.3; }
+.score-example { text-align: center; }
+.score-example .accent { font-weight: 600; }
+.prose > .math-toggle { justify-self: start; }
+#calculation .prose p .math { white-space: nowrap; }
+#calculation .prose p .math.wrap { white-space: normal; }
+#calculation .prose p .math.wrap > span { white-space: nowrap; }
+.rule { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px 32px; }
+.rule .math { white-space: nowrap; }
+.rule math { font-size: 1.12em; }
+.score-pair { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; text-align: center; gap: 8px; }
+.score-pair > div { display: grid; justify-items: center; gap: 4px; }
+.score-pair b { font-size: 20px; }
+.score-pair .icon { width: 36px; height: 36px; color: var(--cp-text-muted); }
+#pairKey { color: var(--role-sender); font-weight: 600; }
+#pairQuery { color: var(--role-receiver); font-weight: 600; }
+.qkv { align-items: baseline; row-gap: 20px; }
+.qkv > span { white-space: nowrap; }
+.labeled { --role: var(--role-receiver); display: inline-flex; flex-direction: column; align-items: center; }
+.labeled.from-sender { --role: var(--role-sender); }
+.labeled .brace { align-self: stretch; height: 7px; margin-top: 2px; border: 1.5px solid var(--role); border-top: 0; border-radius: 0 0 6px 6px; }
+.labeled .tag { margin-top: 3px; color: var(--role); font-size: .72em; line-height: 1.2; }
+.labeled .tag > span { font-family: "Segoe UI", Aptos, Calibri, -apple-system, BlinkMacSystemFont, sans-serif; font-size: .9em; font-weight: 600; }
+.animating .score-pair .icon { animation: reveal .23s ease-out both; }
+#pairScore { text-align: center; }
+.animating #pairScore { animation: arrive .2s .23s ease-out both; }
+.math-toggle { display: block; color: var(--cp-accent); text-align: left; }
+#inputX { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; }
+.coordinates { display: flex; justify-content: space-around; gap: 4px; flex: 1 0 260px; padding: 10px 4px; background: var(--cp-bg-elevated); border-radius: 8px; }
+.coordinates span { white-space: nowrap; }
+.breakdown { display: grid; grid-template-columns: 1fr 2.8fr auto; align-items: center; gap: 4px 20px; padding: 12px 0; border-top: 1px solid var(--cp-border); }
+.breakdown .math { display: flex; flex-wrap: wrap; column-gap: 16px; }
+.breakdown .math > span:first-child { min-width: 4em; }
+.breakdown .vector { color: var(--role-sender); font-weight: 600; }
+.breakdown #q { color: var(--role-receiver); }
+.animating .breakdown .vector { animation: arrive .2s ease-out both; animation-delay: var(--delay); }
+.breakdown:nth-child(2) { --delay: .2s; }
+.breakdown:nth-child(3) { --delay: .4s; }
+.breakdown .via { display: block; margin-top: 2px; color: var(--cp-text-muted); font-size: 15px; font-weight: 400; }
+#ruleRows .breakdown { cursor: pointer; padding-inline: 10px; margin-inline: -10px; transition: background-color .2s ease-out; }
+#ruleRows .breakdown:hover { background: var(--cp-surface-soft); }
+#ruleRows .breakdown:is(:hover, .active) { border-radius: 10px; border-top-color: transparent; }
+#ruleRows .breakdown:is(:hover, .active) + .breakdown { border-top-color: transparent; }
+#ruleRows .breakdown.active { background: var(--cp-accent-soft); }
+#ruleRows .breakdown.active .via { color: var(--cp-accent); }
+.lab-lead { margin-top: 4px; }
+.matrix-work { border-top: 1px solid var(--cp-border); padding-top: 20px; }
+.matrix-work > * + * { margin-top: 12px; }
+#weightSummary { font-size: 15px; }
+#multiplication { display: flex; align-items: center; justify-content: center; gap: 16px 36px; flex-wrap: wrap; }
+.weights-grid { display: grid; grid-template-columns: repeat(2, 1fr); position: relative; padding: 4px 8px; gap: 4px; }
+:is(.weights-grid, .mix-matrix tbody)::before, :is(.weights-grid, .mix-matrix tbody)::after { content: ""; position: absolute; top: 0; bottom: 0; width: 6px; border-block: 2px solid; }
+:is(.weights-grid, .mix-matrix tbody)::before { left: var(--receiver-width, 0); border-left: 2px solid; }
+:is(.weights-grid, .mix-matrix tbody)::after { right: 0; border-right: 2px solid; }
+.weights-grid > span { display: grid; text-align: center; min-width: 38px; }
+.products { display: grid; gap: 12px; }
+.products > div { padding: 4px 8px; }
+.products .zero, .weights-grid .zero { color: var(--cp-text-muted); }
+#multiplication { --role: var(--role-sender); }
+#multiplication[data-role="q"] { --role: var(--role-receiver); }
+.products strong, .weights-grid b, #multiplication .group strong { color: var(--role); }
+.animating .weights-grid > span, .animating .products > div { animation: trace-column .68s ease-in-out both; }
+.animating .weights-grid > span + span, .animating .products > div + div { animation-delay: .68s; }
+@keyframes trace-column { 15%, 78% { background: var(--cp-highlight); } }
+.steps { display: flex; gap: 4px; flex: 1; }
+.steps button {
+  flex: 1; padding: 8px 4px; min-height: 44px; border: 0; border-radius: 0;
+  color: var(--cp-text-muted); background: none; border-bottom: 2px solid var(--cp-border);
+}
+.steps [aria-current="step"] { color: var(--cp-accent); border-color: var(--cp-accent); }
+.steps button:hover { background: var(--cp-accent-soft); color: var(--cp-accent); }
+#play { min-width: 116px; }
+.player { align-items: center; gap: 24px; }
+.controls { display: flex; align-items: center; column-gap: 16px; row-gap: 4px; flex-wrap: wrap; }
+.controls input { flex: 1; min-width: 100px; max-width: 280px; height: 36px; margin: 0; }
+.controls .plain { font-size: 14px; color: var(--cp-accent); }
+.explain { margin-inline: auto; text-align: center; font-size: 15px; max-width: none; }
+#player > * + * { margin-top: 10px; }
+#player .explain, #player #try { line-height: 1.45; }
+.stage { background: var(--cp-bg-elevated); border-radius: 10px; padding: 10px 12px; }
+.stage .formula { padding: 0 0 4px; }
+.stack { display: grid; grid-template-columns: minmax(0, 1fr); }
+.stack > * { grid-area: 1 / 1; }
+.stack > [aria-hidden] { visibility: hidden; }
+#equation { place-items: center; }
+#total { align-items: center; }
+.stage .word { font-size: 16px; line-height: 1.3; }
+.stage .word .note { display: block; font-weight: 400; }
+.stage .triplet { gap: 4px; }
+.stage .triplet > div { gap: 2px; }
+.stage .num { font-size: 16px; }
+.stage .value { font-size: 20px; color: var(--role-weight); font-weight: 650; }
+.stage .value.message { color: var(--role-sender); }
+.bar { background: var(--cp-border); height: 9px; width: 84%; border-radius: 4px; display: block; overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--role-weight-fill); transform-origin: left; transform: scaleX(var(--share)); transition: transform .28s ease-out; }
+.animating .stage .triplet > div > :nth-child(2) { animation: arrive .2s ease-out both; }
+.animating .stage .triplet > div > :nth-child(3) { animation: arrive .2s .2s ease-out both; }
+.animating .stage .triplet > div > :nth-child(4) { animation: arrive .2s .41s ease-out both; }
+.animating .stage .bar i { animation: grow .34s .45s ease-out both; }
+@keyframes grow { from { transform: scaleX(0); } }
+.stage-end { display: grid; align-content: center; margin-top: 8px; text-align: center; }
+.animating .stage-end > .note { animation: arrive .2s .59s ease-out both; }
+.paused > .stage * { animation-play-state: paused !important; }
+.heat { display: grid; grid-template-columns: minmax(88px, 1fr) repeat(3, minmax(0,1fr)); align-items: center; text-align: center; gap: 6px; }
+.heat button { border: none; padding-inline: 8px; }
+.heat .cell { position: relative; isolation: isolate; padding: 12px 0; border-radius: 6px; font-variant-numeric: tabular-nums; background: var(--cp-surface-soft); }
+.heat .cell::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--role-weight-fill); opacity: var(--amount); z-index: -1; transition: opacity .4s; }
+.heat .selected { outline: 1px solid var(--cp-accent); }
+.heat .masked { color: var(--cp-text-muted); font-size: 14px; }
+.heat.unmask .future { animation: reveal .2s ease-out both; }
+.heat.unmask .future + .future { animation-delay: .09s; }
+#useGrid { display: grid; grid-template-columns: minmax(64px, auto) repeat(3, minmax(0, 1fr)) minmax(112px, auto); align-items: center; gap: 6px; text-align: center; }
+#useGrid .word { font-weight: 600; }
+#useGrid .cell { padding: 10px 0; border-radius: 6px; font-size: 14px; }
+#useGrid .reads { background: var(--role-weight-soft); }
+#useGrid .blocked { color: var(--cp-text-muted); outline: 1px dashed var(--cp-border-strong); outline-offset: -1px; }
+#useGrid .answer { color: var(--cp-danger); outline-color: currentColor; font-weight: 600; }
+#useGrid .target { text-align: left; font-size: 14px; color: var(--cp-text-muted); }
+#useGrid .target b { color: var(--cp-text); }
+#useGrid .kept { color: var(--cp-text-muted); }
+#useGrid .new { animation: reveal .25s ease-out both; }
+.mask-uses { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.mask-use { display: grid; gap: 8px; align-content: start; padding: 14px 16px; background: var(--cp-surface); border: 1px solid var(--cp-border); border-radius: 10px; }
+.mask-use > b { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--cp-text-muted); }
+.mask-use > p { font-size: 15px; }
+.mask-use .minis { display: flex; gap: 12px; }
+.mask-use .minis > span { display: grid; justify-items: center; gap: 4px; font-size: 12px; color: var(--cp-text-muted); }
+.mask-use .mini { margin-top: 0; }
+footer { display: flex; justify-content: flex-end; align-items: center; gap: 16px; padding-block: 24px 36px; }
+footer a { color: inherit; text-underline-offset: 4px; }
+/* Citations read as quiet asides that still invite a click. */
+.cite { color: var(--cp-text-muted); font-size: .9em; white-space: normal; }
+a.cite, .cite a { color: var(--cp-text-muted); text-decoration: underline dotted var(--cp-border-strong); text-underline-offset: 3px; }
+a.cite:hover, .cite a:hover, a.cite:focus-visible, .cite a:focus-visible { color: var(--cp-accent); text-decoration-color: currentColor; }
+th .cite, footer .cite { font-size: 1em; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.recipes { width: 100%; border-collapse: collapse; font-size: 15px; line-height: 1.4; }
+.recipes th, .recipes td { padding: 8px 10px; text-align: left; vertical-align: top; border-top: 1px solid var(--cp-border); }
+.recipes thead th { border-top: 0; color: var(--cp-text-muted); font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+.recipes tbody th { font-weight: 600; }
+.recipes tbody th .cite { display: block; font-weight: 400; font-size: 13px; }
+.recipes td.glyph { width: 46px; padding-right: 4px; }
+.recipes tr.baseline > * { background: var(--role-weight-soft); }
+.recipes tr.baseline > :first-child { border-radius: 10px 0 0 10px; }
+.recipes tr.baseline > :last-child { border-radius: 0 10px 10px 0; }
+.recipes tr.baseline > *, .recipes tr.band > th, .recipes tr.baseline + tr > * { border-top: 0; }
+.recipes tr.band > th { padding: 18px 10px 6px; color: var(--cp-accent); font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+.recipes tr.band span { margin-right: 8px; padding: 2px 8px; border: 1px solid currentColor; border-radius: 999px; font-size: 11px; letter-spacing: .06em; }
+.recipes tr.band + tr > * { border-top: 0; }
+/* A thumbnail of the 5 by 5 mixing matrix, shaded like the weights in section 7. */
+.mini { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; width: 40px; aspect-ratio: 1; padding: 3px; margin-top: 2px; background: var(--cp-surface); border: 1px solid var(--cp-border); border-radius: 6px; }
+.mini span { position: relative; border-radius: 1.5px; background: var(--cp-surface-soft); }
+.mini span::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--role-weight-fill); opacity: var(--a, 0); transition: opacity .7s ease-in-out; }
+.mini span.masked { background: transparent; outline: 1px dashed var(--cp-border); outline-offset: -1px; }
+.verdict { display: inline-block; margin-right: 6px; padding: 1px 8px; border-radius: 999px; font-size: 12.5px; font-weight: 600; white-space: nowrap; --tone: var(--role-weight-fill);
+  color: color-mix(in srgb, var(--tone) 62%, var(--cp-text)); background: color-mix(in srgb, var(--tone) 16%, transparent); }
+.verdict.good { --tone: var(--cp-success); }
+.verdict.mixed { --tone: var(--cp-link); }
+.verdict.poor { --tone: var(--cp-danger); }
+.lesson.reading .prose { max-width: 92ch; }
+.prose h3 { margin-top: 8px; font-size: 19px; font-weight: 650; letter-spacing: -.015em; }
+.prose ol.refs { gap: 6px; padding-left: 2.2em; font-size: 15px; line-height: 1.45; }
+.refs li { padding: 4px 10px; margin-inline: -10px; border-radius: 8px; scroll-margin-top: 24px; }
+.refs li:target { background: var(--cp-highlight); }
+.refs cite { font-style: italic; }
+.refs a { color: var(--cp-link); overflow-wrap: anywhere; }
+.refs .note { display: block; font-size: 14px; }
+@media (min-width: 1200px) {
+  h1 { font-size: min(88px, 8.8cqi); white-space: nowrap; }
+  h1 span { display: inline; }
+  .intro { container-type: inline-size; }
+  .intro p { max-width: 56ch; font-size: clamp(18px, 1.2vw, 22px); }
+  .lesson {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    grid-template-rows: auto 1fr;
+    column-gap: clamp(32px, 3vw, 72px);
+    align-items: start;
+    font-size: clamp(17px, 1vw, 21px);
+  }
+  /* Each lab stays still beside its text; a lab taller than the window scrolls inside its own panel. */
+  .lesson > .lab {
+    grid-column: 2; grid-row: 1 / 3; position: sticky; top: 24px;
+    max-height: calc(100dvh - 48px); overflow-y: auto;
+    scrollbar-width: thin; scrollbar-color: var(--cp-border-strong) transparent;
+  }
+  .lesson > .lab:first-child + .prose:last-child { grid-row: 1 / 3; }
+  .lesson.reading { grid-template-columns: minmax(0, 1fr); }
+  .mask-uses { grid-template-columns: 1fr; }
+}
+@media (max-width: 900px) {
+  main, header, footer { padding-inline: 24px; }
+  .cover { gap: 20px; padding-block: 36px; }
+  .scene button { padding: 10px 12px; font-size: 15px; }
+  summary { grid-template-columns: 40px 1fr 24px; gap: 3px 8px; }
+  summary .subtle { grid-column: 2; margin: 0; }
+  summary::after { grid-column: 3; grid-row: 1 / 3; }
+  .index { grid-row: 1 / 3; }
+  .lesson { margin-top: 12px; }
+}
+@media (max-width: 720px) {
+  .mask-uses { grid-template-columns: 1fr; }
+  #useGrid { grid-template-columns: minmax(56px, auto) repeat(3, minmax(0, 1fr)) minmax(84px, auto); gap: 4px; }
+  #useGrid .cell, #useGrid .target { font-size: 12px; }
+  #useGrid .word { font-size: 14px; overflow-wrap: anywhere; }
+  main, header, footer { padding-inline: 20px; }
+  .mast { padding-block: 12px; }
+  .cover { grid-template-columns: 1fr; padding-block: 28px; gap: 20px; }
+  h1 { font-size: clamp(35px, 11vw, 58px); }
+  .intro p { margin-top: 16px; font-size: 17px; }
+  .scene { max-width: 440px; }
+  .lab { padding: 16px 12px; }
+  .player { gap: 12px; }
+  .steps { flex-basis: 100%; }
+  #play { width: 100%; }
+  .heat { gap: 4px; }
+  .heat button { padding-inline: 6px; }
+  .heat .word, .heat .cell { font-size: 15px; }
+  .controls label { flex-basis: 100%; }
+  .triplet { gap: 4px; }
+  .result { font-size: 16px; }
+  .stage .num, .steps button, .stage .note { font-size: 14px; }
+  .stage .value { font-size: 16px; }
+  .stage { padding: 12px 4px; }
+  .stage .vector { font-size: 14px; }
+  .lesson { font-size: 16px; gap: 16px; }
+  .lesson + .lesson { margin-top: 16px; }
+  .lab .choice { max-width: 100%; }
+  .lookup { grid-template-columns: 1fr 12px .55fr 12px 1fr 12px 2.8fr; gap: 12px 4px; }
+  .lookup .arrow { font-size: 13px; }
+  .lookup .input-row > :first-child { width: 32px; }
+  .lookup .vector, .lookup .axes { gap: 2px; }
+  .lookup .num, .lookup .vector { font-size: 14px; }
+  .lookup .vector span, .lookup .axes span { width: clamp(50px, 12vw, 64px); }
+  .formula math, .formula.math, .score-example.math { font-size: 1.15rem; }
+  .lookup .subtle { font-size: 13px; }
+  .states { border-spacing: 2px 6px; font-size: 14px; }
+  .states tr > :last-child { padding-left: 6px; }
+  .breakdown { grid-template-columns: 1fr auto; gap: 4px; }
+  .breakdown .math { grid-column: 1 / -1; grid-row: 2; font-size: 17px; gap: 4px 12px; }
+  .breakdown .math > span:first-child { min-width: 0; }
+  .products { font-size: 16px; }
+  .products > div { padding-inline: 0; }
+  .stage .triplet .num { overflow-wrap: anywhere; }
+  .brand { font-size: 17px; gap: 6px; }
+  .brand svg { width: 32px; }
+  summary { grid-template-columns: 28px 1fr 20px; padding-inline: 0; }
+  summary .subtle, footer.subtle { font-size: 14px; }
+}
+@media (max-width: 580px) {
+  .recipes thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .recipes, .recipes tbody, .recipes tr, .recipes th, .recipes td { display: block; }
+  .recipes tbody tr:not(.band) { display: grid; grid-template-columns: 46px minmax(0, 1fr); column-gap: 10px; padding: 10px 0; border-top: 1px solid var(--cp-border); }
+  .recipes tbody tr.baseline { padding-inline: 8px; border-radius: 10px; background: var(--role-weight-soft); }
+  .recipes tr.band + tr, .recipes tr.baseline + tr { border-top: 0; }
+  .recipes tbody tr > * { padding: 2px 0; border: 0; background: none !important; }
+  .recipes td.glyph { grid-row: 1 / span 3; width: auto; }
+  .recipes tr.band > th { padding: 16px 0 4px; }
+  .recipes tbody th .cite { display: inline; margin-left: 6px; }
+  .recipes td:nth-of-type(2)::before { content: "Changes: "; font-weight: 600; color: var(--cp-text-muted); }
+  .phases { grid-template-columns: 1fr; }
+  .lookup { grid-template-columns: 1fr auto 1fr auto; font-size: 14px; }
+  .lookup .subtle { white-space: nowrap; }
+  .lookup .arrow { display: none; }
+  .mix-matrix { font-size: 14px; }
+  .mix-sources .word { font-size: 17px; }
+  .mix-map { grid-template-columns: 1fr; gap: 12px; }
+  .mix-map figcaption { max-width: none; text-align: center; }
+  .embedding-map { max-width: 320px; }
+  .score-inputs { font-size: 14px; border-spacing: 2px 4px; }
+  .score-inputs td.num { width: 15%; }
+  .score-inputs th span { display: block; }
+  .score-example.math { font-size: 17px; }
+  #multiplication .group { flex-wrap: wrap; justify-content: center; gap: 8px; }
+  #multiplication .group > :first-child { flex-basis: 100%; text-align: center; }
+  .weights-grid > span { min-width: 24px; }
+  .meaning { grid-template-columns: auto 1fr; text-align: left; gap: 4px 12px; }
+  .meaning > div { grid-column: 2; }
+  .meaning .icon { grid-column: 1; transform: rotate(90deg); }
+  .meaning .subtle { margin-bottom: 0; }
+  .states, .states thead, .states tbody { display: block; }
+  .states tr { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; align-items: center; }
+  .states thead { font-size: 13px; margin-bottom: 4px; }
+  .states thead th:last-child { display: none; }
+  .states tr + tr { margin-top: 12px; }
+  .states td.num { width: auto; }
+  .states tr > :last-child { grid-column: 1 / -1; padding: 0; }
+}
+@media (max-width: 410px) {
+  .lookup { column-gap: 3px; }
+  .lookup .num, .lookup .vector { font-size: 13px; }
+  #tokens .formula { font-size: 15px; }
+  main, header, footer { padding-inline: 14px; }
+  .lab { margin-inline: -6px; padding-inline: 10px; }
+  .lab .choice button { padding-inline: 8px; }
+  .scene button { padding-inline: 10px; font-size: 14px; }
+  .score-pair .note { font-size: 13px; }
+  .score-pair .icon { width: 24px; }
+  .score-pair .vector, #pairScore { font-size: 15px; }
+  .mix-sources .vector { font-size: 14px; }
+  .heat { grid-template-columns: 76px repeat(3, minmax(0,1fr)); }
+  .heat button, .heat .cell, .heat .word, .heat .subtle { font-size: 13px; }
+  #useGrid { grid-template-columns: 1.1fr repeat(3, minmax(0, 1fr)) 1.3fr; }
+  #useGrid .word, #useGrid .subtle { font-size: 12px; }
+  #multiplication .group { font-size: 16px; }
+  .stage .num, .stage .triplet .vector { font-size: 12px; }
+  .score-inputs { border-spacing: 1px 4px; }
+  .score-inputs .eq { display: none; }
+  .coordinates { font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute">
+  <defs>
+    <symbol id="forward" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+    <symbol id="playIcon" viewBox="0 0 24 24"><path d="M6 4 19 12 6 20Z" fill="currentColor"/></symbol>
+    <symbol id="pauseIcon" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></symbol>
+    <g id="mapAxes">
+      <text y="-150" text-anchor="middle" font-size="17" font-weight="650">Embedding space</text>
+      <path class="grid" d="M-104 -104H104V104M-104 0H104M0 -104V104"/>
+      <path class="axis" d="M-104 -104V104H104"/>
+      <path class="axis" stroke-dasharray="3 5" style="opacity: var(--map-diagonal, 1)" d="M-104 -104L104 104"/>
+      <g class="ticks" text-anchor="middle">
+        <text x="-104" y="123">0</text><text y="123">0.5</text><text x="104" y="123">1</text>
+        <text x="-122" y="109">0</text><text x="-122" y="5">0.5</text><text x="-122" y="-99">1</text>
+      </g>
+      <g text-anchor="middle" font-weight="600">
+        <text y="162">Water</text>
+        <text transform="translate(-144 0) rotate(-90)">Finance</text>
+      </g>
+    </g>
+    <g id="mapReferences">
+      <g text-anchor="middle">
+        <g style="fill: var(--savings-dot, inherit)"><circle cx="-104" cy="-104" r="4"/><text x="-104" y="-124">savings</text></g>
+        <circle cx="-104" cy="104" r="4"/><text x="-104" y="144">the</text>
+        <g style="fill: var(--river-dot, inherit)"><circle cx="104" cy="104" r="4"/><text x="104" y="144">river</text></g>
+      </g>
+      <circle class="start" r="8"/><text x="13" y="-9">Start</text>
+    </g>
+    <g id="bankMarker">
+      <circle r="11" fill="var(--cp-highlight)"/><circle r="5.5"/>
+      <text x="14" y="5">bank</text>
+    </g>
+  </defs>
+</svg>
+<header>
+  <div class="mast">
+    <div class="brand">
+      <svg viewBox="0 0 44 32" fill="currentColor" aria-hidden="true">
+        <path d="M4 4C20 4 19 16 39 16M4 16H39M4 28C20 28 19 16 39 16" fill="none" stroke="currentColor" stroke-width="2.2"/>
+        <circle cx="4" cy="4" r="3.5"/><circle cx="4" cy="16" r="3.5"/><circle cx="4" cy="28" r="3.5"/><circle cx="38" cy="16" r="5"/>
+      </svg>
+      AC Tutorials
+    </div>
+    <button class="plain" id="expand">Expand all</button>
+  </div>
+</header>
+<main>
+  <div class="cover">
+    <div class="intro">
+      <h1><span>Attention</span> in Transformers</h1>
+      <p class="byline row"><span class="author"><strong>Antonio Criminisi</strong><span class="subtle">VP Applied Science, Microsoft Teams</span></span> <time class="subtle" datetime="2026-12-17">17 December 2026</time></p>
+      <p>Switch between “river” and “savings” and notice how a single neighboring word changes what “bank” means. In a transformer, Attention updates how the model represents each word’s meaning by mixing messages from the words in the phrase. This tutorial builds that understanding one step at a time, with interactive visuals and simple toy examples.</p>
+      <p class="view-hint">Best viewed full screen on your browser.</p>
+    </div>
+    <figure class="scene">
+      <svg viewBox="0 0 520 248" role="img" aria-labelledby="sceneTitle">
+        <title id="sceneTitle">A river bank is the land beside the water.</title>
+        <defs>
+          <pattern id="hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(32)">
+            <path d="M0 0V5" stroke="var(--cp-text)" stroke-width="1" opacity=".6"/>
+          </pattern>
+          <g id="pine" class="paper">
+            <path d="M0 0V-24M-2-65Q-7-41-14-36L-8-37Q-14-26-19-24L-9-26Q-15-15-22-12L-6-15 -10-10 0-13 14-9 10-15 22-11Q14-21 12-26L18-23Q9-35 8-39L12-36Q4-49-2-65Z"/>
+            <path d="m-2-51-5 14m6-8-9 15m9-7L-12-22m10-6-11 12m12-5-4 6M0-34l5 8m-3 2 7 8" class="fine"/>
+          </g>
+          <g id="grass" class="fine"><path d="M0 0q-1-14-11-20M1 0q0-20 6-30M4-1q6-14 15-15M-3-1q-5-10-13-10M4 0l9-6"/></g>
+          <g id="column" class="paper">
+            <path d="M-14 0h28v6h-28ZM-11 6h22v5h-22ZM-8 11h16l2 72h-20ZM-12 83h24v5h-24ZM-15 88h30v5h-30Z"/>
+            <path d="M-5 14l-1 65M0 14v65M5 14l1 65" class="fine"/>
+          </g>
+        </defs>
+        <g id="riverScene">
+          <circle class="wash" cx="310" cy="73" r="42"/>
+          <path class="fine" d="M198 55h40m-30-7h55m-10 7h16m-80 0h-6M386 72h72m-38-7h47m-93 7h-8M107 39q7-5 14 4 5-10 15-8m7-11q4-3 9 3 3-7 10-6"/>
+          <path class="paper" d="M33 133 94 99l16 1 35-21 28 14 55-27 22 14 9-2 38 22 44-15 15 6 23-6 70 37 24 9"/>
+          <path d="m145 79-3 11-22 12m108-36-11 13-14 4-15 15m45-26-6 11 12-3 11 9m91-4-12 9-7 1-16 12m73-22-8 7-22 6" class="fine"/>
+          <path fill="url(#hatch)" d="M29 134q67-29 114-25 57 4 110-10 49-11 110 8 73 20 125 18l-1 10z"/>
+          <path class="paper" d="M20 144q72-25 142-17 65 4 130-3t122-1q39 7 86 6v20H20" stroke="none"/>
+          <path d="M20 144q72-25 142-17 65 4 130-3t122-1q39 7 86 6"/>
+          <g stroke-width="1.6">
+            <use href="#pine" transform="translate(49 146) scale(.65)"/><use href="#pine" transform="translate(74 143) scale(1.24)"/>
+            <use href="#pine" transform="translate(110 144) scale(1.5)"/><use href="#pine" transform="translate(139 145) scale(.86)"/>
+            <use href="#pine" transform="translate(163 145) scale(.58)"/><use href="#pine" transform="translate(444 144) scale(.78)"/>
+            <use href="#pine" transform="translate(475 146) scale(1.35)"/>
+          </g>
+          <path class="paper" d="M12 155q77-25 163-11t101 15q24 4-26 10-114 11-162 26-35 11-56 27"/>
+          <path class="wash" d="M196 133q153-11 175 1t-39 16q-37 7 33 16 95 14 79 39-9 13-66 28H65q-1-35 160-52t20-32Z"/>
+          <path d="M197 133q160-10 170 1t-51 16q-39 10 22 16 95 11 85 38-6 15-71 28M7 164q64-14 143-13t60 7q-139 9-179 41" class="fine"/>
+          <path class="ink trace" pathLength="1" stroke-width="3.4" d="M385 137q-3 7-46 14-32 6 14 10 65 6 99 24 40 24-54 47"/>
+          <path d="M388 140q31-4 50-1 43 3 69 13m-144 4q111 10 126 31m-29 31q21-8 28-19m-57 29 26-8M19 173l33-10m-9 12 38-14m-24 16 46-16m-17 12 39-13m-17 12 28-9M26 213q25-20 76-31" class="fine"/>
+          <path d="M212 138h68m12 0h37m-58 6h43m-78 0h26m-104 64h92m18 0h50m-129 8h76m-110 0h17m109 0h64m-110 8h64m-58-29h130m-75-7h45m-23-6h32m-165 14h28m-107 29h24m-13-8h28m214-19h26m-67-21h-30m-15 5h-46m112 40h-13" class="fine" opacity=".76"/>
+          <use href="#grass" transform="translate(48 200) scale(1.3)"/><use href="#grass" transform="translate(77 190) scale(.7)"/><use href="#grass" transform="translate(483 181) scale(.86)"/>
+          <path class="ink trace" pathLength="1" d="M428 177 390 208H251"/>
+          <circle cx="428" cy="177" r="4" fill="var(--cp-accent)" stroke="none"/>
+          <rect class="paper" x="117" y="184" width="215" height="33" rx="8" stroke="none"/>
+          <text x="224" y="207" text-anchor="middle">land beside the water</text>
+        </g>
+        <g id="savingsScene" style="display:none">
+          <circle class="wash" cx="153" cy="83" r="59"/>
+          <path d="M35 210h446M9 216h137m292 0h69M78 226h276m10 0h39M52 77h53m-25-8h48M327 52h114m-55-7h78" class="fine"/>
+          <path fill="url(#hatch)" d="M99 94h271v101H99Z"/>
+          <path class="paper" d="M77 81 233 16l157 65v9H77ZM90 90h287v10H90ZM88 193h290v8H88ZM75 201h316v9H75Z"/>
+          <path class="ink" stroke-width="2.4" d="M106 75 233 24l128 51Z"/>
+          <path d="M84 83h297M210 193v-60a23 23 0 0 1 46 0v60" class="paper"/>
+          <path d="M233 110v83m-23-57h46M165 99h145"/>
+          <text x="233" y="63" text-anchor="middle" style="letter-spacing:4px">BANK</text>
+          <use href="#column" x="110" y="100"/><use href="#column" x="159" y="100"/>
+          <use href="#column" x="197" y="100"/><use href="#column" x="269" y="100"/>
+          <use href="#column" x="307" y="100"/><use href="#column" x="356" y="100"/>
+          <path d="M49 210v-56m-7 0h14l4-22H38ZM36 132h26l-13-11ZM46 205h6m-10 5h14" class="paper"/>
+          <g class="paper"><path d="M421 209v-60m0 43-19-19m19 5 12-18"/>
+            <path d="M405 187q-22-3-12-24-12-12 3-24-6-16 9-17 0-26 17-25 17-2 17 20 19 1 13 18 17 18-1 26 9 15-6 24l-14 3"/>
+            <path d="M421 209v-75m0 45-16-21m16 9 15-22M421 192l19-21"/></g>
+          <path class="ink trace" pathLength="1" d="M257 61 320 27h148"/>
+          <circle cx="257" cy="61" r="3" stroke="none" fill="var(--cp-accent)"/>
+          <text x="404" y="21" text-anchor="middle">financial institution</text>
+        </g>
+      </svg>
+      <figcaption>
+        <div class="choice" role="group" aria-label="Choose the context for bank">
+          <button data-context="river" aria-pressed="true">the river bank</button>
+          <button data-context="savings" aria-pressed="false">the savings bank</button>
+        </div>
+      </figcaption>
+    </figure>
+  </div>
+  <noscript>Enable JavaScript to run the examples and animations. All calculations run locally.</noscript>
+
+  <details id="tokens">
+    <summary><span class="index">01</span><span class="topic">Why the need for context</span><span class="subtle">Tokens, embeddings and meaning</span></summary>
+    <div class="lesson">
+      <div class="prose">
+        <p class="big-idea">In both phrases, “bank” starts with the same list of numbers, learned during training. At inference time, Attention uses the surrounding words to update the numbers representing this occurrence of “bank”.</p>
+        <p>Compare “the river bank” with “the savings bank”. The word is the same, yet the meanings differ: you can sit on one bank and deposit money in the other. You tell them apart by glancing at the neighboring word (context), and a language model has to do the same, only with numbers.</p>
+        <p><strong>Words become numbers.</strong> First, a tokenizer splits the text into <dfn>tokens</dfn>, which can be whole words, parts of words or punctuation <a class="cite" href="#ref-sennrich">(Sennrich et al., 2016)</a>. In our examples, each word is one token. Every token has an <dfn>ID</dfn>, an integer that serves as a row index into a big table called <i>E</i> (for embeddings). Each row of <i>E</i> holds <i>d</i> real numbers and is called the token’s <dfn>embedding</dfn> (or embedding vector).</p>
+        <p><strong>Model training.</strong> The entries of <i>E</i> usually start as small random numbers. During <dfn>training</dfn>, a model such as GPT learns to predict the next token. Suppose “the river” is followed by “bank” in the training text. The lower the probability the model assigns to “bank”, the greater the penalty for that prediction, called the <dfn>loss</dfn>. Backpropagation computes the <dfn>gradient</dfn>: how sensitive the average loss over a batch of examples is to each model parameter <a class="cite" href="#ref-rumelhart">(Rumelhart et al., 1986)</a>. An update rule such as <dfn>gradient descent</dfn> uses the gradient to adjust the parameters, including the entries of <i>E</i>, in small steps.</p>
+        <p>Words that occur in similar contexts, such as “river” and “stream”, often have related meanings <a class="cite" href="#ref-harris">(Harris, 1954)</a>. Models such as word2vec learn from these contexts, so related words often end up close together in the embedding space <a class="cite" href="#ref-mikolov">(Mikolov et al., 2013)</a>.</p>
+        <p><strong>Inference.</strong> Using a trained model to make predictions is called <dfn>inference</dfn>. The learned parameters stay fixed. When you type a prompt, the model looks up each token’s row of <i>E</i>. What happens next depends on the other tokens in the prompt.</p>
+        <p><strong>A toy example.</strong> To keep things visible, our embeddings are chosen by hand and have just two numbers (<span class="math"><i>d</i> = 2</span>): [water, finance]. That lets us draw every word as a point on a map, where water increases to the right and finance increases upward:</p>
+        <ul class="toy-list">
+          <li>“River” is at <span class="vector">[1, 0]</span>: all water.</li>
+          <li>“Savings” is at <span class="vector">[0, 1]</span>: all finance.</li>
+          <li>“The” is at <span class="vector">[0, 0]</span>: neither.</li>
+          <li>“Bank” is at <span class="vector">[0.5, 0.5]</span>: halfway, because on its own it could mean either.</li>
+        </ul>
+        <p>In the interactive panel, switch phrases and follow the highlighted row: only the middle word changes. Stacking the three rows on top of each other gives the <dfn>input matrix <i>X</i></dfn>, which has one row per position in the phrase, counting from 0.</p>
+      </div>
+      <div class="lab">
+        <div class="choice context" role="group" aria-label="Change the phrase"></div>
+        <div class="lookup" id="lookup"></div>
+        <figure class="mix-map">
+          <svg class="embedding-map" viewBox="0 -40 320 343" role="img" aria-labelledby="startMapTitle startMapDescription">
+            <title id="startMapTitle">Starting embeddings before Attention</title>
+            <desc id="startMapDescription">Water increases to the right, finance upward. “the” is at the origin. “bank” starts at [0.5, 0.5], halfway between “river” at [1, 0] and “savings” at [0, 1].</desc>
+            <g transform="translate(160 132)">
+              <use href="#mapAxes"/>
+              <path class="guide" d="M-104 0H0V104"/>
+              <use href="#mapReferences"/>
+              <use class="marker" href="#bankMarker"/>
+            </g>
+          </svg>
+          <figcaption>
+            <h3>“bank” before Attention</h3>
+            <p>The ID tells us where to look (row 17 of <i>E</i>), and the position tells us where to put the result (row 2 of <i>X</i>, written <i>x</i><sub>2</sub>).</p>
+            <div class="formula"><span class="math"><i>x</i><sub>2</sub> = <i>E</i>[17] =</span><span class="vector" id="bankEmbedding"></span></div>
+          </figcaption>
+        </figure>
+        <div class="meaning" aria-live="polite" aria-atomic="true">
+          <div><span class="subtle">Sender</span><strong class="is-sender" id="contextWord"></strong></div>
+          <svg class="icon" aria-hidden="true"><use href="#forward"/></svg>
+          <div><span class="subtle">Receiver</span><strong>“bank”</strong></div>
+          <svg class="icon" aria-hidden="true"><use href="#forward"/></svg>
+          <div><span class="subtle">What we understand</span><strong id="bankSense"></strong></div>
+        </div>
+      </div>
+      <div class="prose">
+        <p><strong>The problem.</strong> “Bank” has the same ID, 17, in both phrases, so it gets the same embedding, <span class="vector">[0.5, 0.5]</span>, either way. That row alone cannot tell us which sense of “bank” we mean. Its neighbor supplies the clue.</p>
+        <p><strong>Transformers and Attention.</strong> We want to update the vector for “bank” using the other words, so that it moves toward “river” in one phrase and toward “savings” in the other. The <dfn>Attention</dfn> mechanism lets one word draw information from itself and surrounding words with related meaning. It was used in neural machine translation <a class="cite" href="#ref-bahdanau">(Bahdanau et al., 2015)</a> and later became central to the <dfn>transformer</dfn> architecture <a class="cite" href="#ref-vaswani">(Vaswani et al., 2017)</a>. In this tutorial, we call the word being updated the <dfn>receiver</dfn> and the words it draws on the <dfn>senders</dfn>. A word can send a message to itself.</p>
+        <p>A transformer repeats this Attention update over many <dfn>layers</dfn>, each starting from the vectors the previous layer produced. At inference, the table <i>E</i> supplies only the starting point. We use <i>X</i> for the input to the current layer and <i>x</i><sub><i>i</i></sub> for its row at position <i>i</i>. In our first layer, <span class="math"><i>x</i><sub>2</sub> = <i>E</i>[17]</span>. In later layers, the row for “bank” already carries information from its context. We’ll call these working vectors <dfn>contextual embeddings</dfn>.</p>
+        <p class="note">In our toy example, we invented the IDs and the two axes to make meaning (semantics) visible. Real embeddings often have hundreds or thousands of coordinates, and a concept like water can be spread across many of them. For simplicity, here we omit position information. The original transformer added a positional encoding to each input embedding to represent word order <a class="cite" href="#ref-vaswani">(Vaswani et al., 2017)</a>.</p>
+      </div>
+    </div>
+  </details>
+  <details id="mixing">
+    <summary><span class="index">02</span><span class="topic">How embeddings are updated</span><span class="subtle">A weighted average of vectors</span></summary>
+    <div class="lesson">
+      <div class="prose">
+        <p class="big-idea">In this first example, we update the embedding for “bank” by taking a weighted average of its contextual embeddings.</p>
+        <p>“Bank” is the receiver, the token whose embedding we want to update. Its new embedding is a <dfn>weighted average</dfn>, which mixes embedding vectors in chosen proportions called <dfn>weights</dfn>. Because the weights are never negative and always add up to 100%, the result always lands somewhere between the vectors being mixed. The vector that each sender contributes to the mix is called its <dfn>message</dfn>; for now, a message is simply the sender’s embedding.</p>
+        <p>In the interactive panel, you can choose the weights yourself. Take “the river bank”, leave “the” out for a moment, and give “river” 60% and “bank” 40%. Then multiply each vector by its weight and add the results, one coordinate at a time:</p>
+        <div class="formula math small"><span>0.6 &times; [1, 0] + 0.4 &times; [0.5, 0.5]</span><span>= [0.6, 0] + [0.2, 0.2] = <strong class="accent">[0.8, 0.2]</strong></span></div>
+        <p>As a result, the embedding of “bank” has moved from <span class="vector">[0.5, 0.5]</span> to <span class="vector">[0.8, 0.2]</span>, toward water.</p>
+        <p><strong>Try it yourself.</strong> As you move the slider, “bank” moves along a straight line: at 0% it stays where it is, and at 100% it lands on its neighbor. Then switch phrases without touching the slider. The same weight now pulls “bank” toward finance, because the neighbor’s vector is different.</p>
+      </div>
+      <div class="lab" id="mixer">
+        <div class="choice context" role="group" aria-label="Choose the sender beside bank"></div>
+        <div class="mix-sources">
+          <div>
+            <b class="word" id="sender"></b>
+            <span class="note" aria-hidden="true" style="visibility: hidden">initial embedding</span>
+            <span id="senderMessage" class="vector"></span>
+            <output class="is-weight" id="senderShare" for="strength"></output>
+          </div>
+          <div>
+            <b class="word">bank</b>
+            <span class="note">initial embedding</span>
+            <span class="vector" id="selfMessage"></span>
+            <output class="is-weight" id="selfShare" for="strength"></output>
+          </div>
+        </div>
+        <div class="wire-wrap">
+          <svg class="wires" viewBox="0 0 600 88" preserveAspectRatio="none" aria-hidden="true">
+            <path id="fromClue" pathLength="1" d="M150 8 C150 48 300 36 300 79"/>
+            <path id="fromSelf" pathLength="1" d="M450 8 C450 48 300 36 300 79"/>
+          </svg>
+          <span class="wire-label" style="left: 40%">message</span>
+          <span class="wire-label" style="left: 60%">message</span>
+        </div>
+        <div class="result">New embedding of <strong>“bank”</strong>: <span id="manualResult" class="vector"></span></div>
+        <div class="controls">
+          <label for="strength">Weight on <strong id="clueLabel"></strong></label>
+          <input type="range" id="strength" min="0" max="100" step="5" value="60">
+          <output id="mixPercent" for="strength"></output>
+          <button class="plain" id="reset">Reset</button>
+        </div>
+        <figure class="mix-map">
+          <svg class="embedding-map" id="bankMap" viewBox="0 -40 320 343" role="img" aria-labelledby="mapTitle mapDescription">
+            <title id="mapTitle">The embedding of “bank” after layer 1</title>
+            <desc id="mapDescription"></desc>
+            <g transform="translate(160 132)">
+              <clipPath id="mapBounds"><rect x="-104" y="-104" width="208" height="208"/></clipPath>
+              <use href="#mapAxes"/>
+              <g clip-path="url(#mapBounds)">
+                <path class="guide bank-motion" d="M-208 0H0V208"/>
+              </g>
+              <use href="#mapReferences"/>
+              <use class="marker bank-motion" id="bankPoint" href="#bankMarker"/>
+            </g>
+          </svg>
+          <figcaption>
+            <h3>“bank” after layer 1</h3>
+            <div class="math" id="mixArithmetic"></div>
+            <p class="note" aria-live="polite" id="mixMeaning"></p>
+          </figcaption>
+        </figure>
+        <button class="plain math-toggle" aria-expanded="false" aria-controls="secondLayer"><span>Show</span> a second layer</button>
+        <div class="matrix-work" id="secondLayer" hidden>
+          <p>Now mix again, this time starting from the new point instead of the center. We keep the weights and the neighbor fixed so that we see only the effect of repeating the mix; real layers can choose different weights and process the result further.</p>
+          <table class="states" aria-label="Working vector for bank, token ID 17">
+            <thead class="subtle">
+              <tr><th scope="col">“bank”</th><th scope="col">Water</th><th scope="col">Finance</th><th scope="col">How the vector is formed</th></tr>
+            </thead>
+            <tbody id="bankStates"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="prose">
+        <p><strong>The Attention matrix.</strong> All mixing weights are collected in a table called the <dfn>Attention matrix <i>A</i></dfn>. Each row belongs to one receiver and lists how much that receiver takes from each sender. In the highlighted row for “bank”, for example, the three weights add up to 1 (100%).</p>
+        <table class="mix-matrix" aria-label="Attention matrix A, with receivers in rows and senders in columns">
+          <colgroup><col></colgroup><colgroup span="3"></colgroup>
+          <thead>
+            <tr><td class="math"><i>A</i></td><th scope="colgroup" colspan="3">Senders (columns)</th></tr>
+            <tr>
+              <th scope="col">Receivers (rows)</th>
+              <th scope="col">the</th>
+              <th scope="col" class="mix-clue"></th>
+              <th scope="col">bank</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">the</th>
+              <td class="num">1</td><td class="num">0</td><td class="num">0</td></tr>
+            <tr><th scope="row" class="mix-clue"></th>
+              <td class="num">0</td><td class="num">1</td><td class="num">0</td></tr>
+            <tr><th scope="row">bank</th>
+              <td class="num">0</td><td class="num" id="neighborWeight"></td><td class="num" id="bankWeight"></td></tr>
+          </tbody>
+        </table>
+        <p>We write <span class="math"><i>A</i><sub><i>ij</i></sub></span> for the weight in row <i>i</i> and column <i>j</i>. Counting from 0, <span class="math is-weight"><i>A</i><sub>2,1</sub> = <span id="exampleWeight"></span></span> means that “bank” takes <span id="exampleShare"></span> from “<span class="mix-clue"></span>”. The first two words, for now, simply keep their own vectors.</p>
+        <button class="plain math-toggle" aria-expanded="false" aria-controls="mixFormula"><span>Show</span> the weighted average in symbols</button>
+        <div class="matrix-work" id="mixFormula" hidden>
+          <p>In symbols, sender <i>j</i>’s message is its input row <i>x</i><sub><i>j</i></sub>, and the symbol &sum; means “add up over all senders”. The result for receiver <i>i</i> is called <i>z</i><sub><i>i</i></sub>, and stacking these results as rows gives the output matrix <i>Z</i>.</p>
+          <div class="formula mix-forms">
+            <div>
+              <span class="subtle">One receiver</span>
+              <math display="block" aria-label="Output at receiver i equals the sum over senders j of Attention weight A i j times input vector x j">
+                <msub><mi>z</mi><mi>i</mi></msub><mo>=</mo><munder><mo>&sum;</mo><mi>j</mi></munder>
+                <msub><mi>A</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>&times;</mo><msub><mi>x</mi><mi>j</mi></msub>
+              </math>
+            </div>
+            <div>
+              <span class="subtle">All receivers</span>
+              <math display="block" aria-label="Output matrix Z equals Attention matrix A times input matrix X">
+                <mi>Z</mi><mo>=</mo><mi>A</mi><mi>X</mi>
+              </math>
+            </div>
+          </div>
+          <p class="note">With three tokens, <i>A</i> has three rows and three columns. Since each message has two numbers, <i>X</i> and <i>Z</i> both have three rows and two columns. In this toy example, <i>Z</i> becomes the next layer’s <i>X</i>. In a transformer, the mix is only part of the update. A <dfn>residual connection</dfn> adds the update back to the input <a class="cite" href="#ref-he">(He et al., 2016)</a>. Section 7 shows how the update is formed.</p>
+        </div>
+        <p>Who sets the slider in a transformer? All the model’s parameters are selected automatically during the training phase, and at inference time the Attention weights are computed from them for each phrase, as discussed next.</p>
+      </div>
+    </div>
+  </details>
+  <details id="calculation">
+    <summary><span class="index">03</span><span class="topic">How Attention weights are chosen</span><span class="subtle">Score, scale, softmax, mix</span></summary>
+    <div class="lesson">
+      <div class="prose">
+        <p class="big-idea">Our first rule scores senders by the ingredients of meaning they share with the receiver. For a given receiver, a sender that shares more meaning gets a larger weight.</p>
+        <p>Which neighbors should “bank” listen to most? Intuitively, a neighbor that shares some of its <em>ingredients of meaning</em> might be a useful clue. In our small example, the ingredients are water and finance, and each coordinate says how much of that ingredient a word carries. “Bank” carries half of each. In “the river bank”, “river” is all water. It shares one of the two ingredients of “bank”, so we’d like it to have more say than “the”, which shares neither.</p>
+        <p>On the map, draw each embedding as an arrow from the origin. Two embedding vectors <dfn>line up</dfn> when their arrows point in the same direction. That means the two words carry the same proportions of water and finance. The arrow for “<span class="mix-clue">river</span>”, <span class="vector clue-vector">[1, 0]</span>, is 45° away from the starting arrow for “bank”, <span class="vector">[0.5, 0.5]</span>, so they partly line up. “The”, at <span class="vector">[0, 0]</span>, has no direction and does not line up with anything.</p>
+        <p>To measure vector alignment mathematically, we use the <dfn>dot product</dfn>: multiply matching coordinates, then add the results. On our map, all coordinates are nonnegative, so an ingredient raises the score only when both words carry it. “River” and “savings” share neither ingredient and score 0. The dot product depends on both the angle between the arrows and their lengths. It is negative when the angle exceeds 90°.</p>
+        <p>We keep “bank” as the receiver, but this time all three words are senders, including “bank” itself. Because the senders and the receiver come from the same phrase, this is called <dfn>self-Attention</dfn> <a class="cite" href="#ref-cheng">(Cheng et al., 2016)</a>. The first three steps give us weights that add up to 100%. The fourth mixes the messages.</p>
+        <p><strong>1. Score how well each sender lines up with the receiver.</strong> Take the dot product of “bank” with each sender in turn. We write <i>r</i><sub>2,<i>j</i></sub> for the score that receiver 2 (“bank”) gives to sender <i>j</i>:</p>
+        <div class="formula">
+          <math display="block" aria-label="r 2 j equals x 2 dot x j">
+            <msub><mi>r</mi><mrow><mn>2</mn><mo>,</mo><mi>j</mi></mrow></msub><mo>=</mo>
+            <msub><mi>x</mi><mn>2</mn></msub><mo>&middot;</mo><msub><mi>x</mi><mi>j</mi></msub>
+          </math>
+        </div>
+        <p>For example, here is the score for sender 1, “<span class="mix-clue"></span>”:</p>
+        <div class="score-example math">
+          <div id="scoreNumbers"></div>
+        </div>
+        <p>Repeating this for every sender gives, in phrase order, the scores <span class="vector" id="rawScores"></span>. “The” scores 0 because its vector is <span class="vector">[0, 0]</span>. Notice the tie at 0.5 between “<span class="mix-clue"></span>” and “bank” itself. The arrow for “bank” lines up perfectly with itself. The arrow for “<span class="mix-clue"></span>” is at an angle, but its greater length makes up for that.</p>
+        <p><strong>2. Scale the scores.</strong> Divide each score by the square root of the number of coordinates <a class="cite" href="#ref-vaswani">(Vaswani et al., 2017)</a>. Our vectors have two coordinates, so we divide by &radic;2. With many coordinates, the gaps between scores can grow so large that the next step gives almost all the weight to one sender. Scaling narrows the gaps without changing the order.</p>
+        <div class="formula">
+          <math display="block" aria-label="s j equals r 2 j divided by the square root of 2">
+            <msub><mi>s</mi><mi>j</mi></msub><mo>=</mo>
+            <mfrac><msub><mi>r</mi><mrow><mn>2</mn><mo>,</mo><mi>j</mi></mrow></msub><msqrt><mn>2</mn></msqrt></mfrac>
+          </math>
+        </div>
+        <p>After scaling, the scores are approximately <span class="vector" id="scaledScores"></span>.</p>
+        <p><strong>3. Turn scores into weights with softmax.</strong> Raise <i>e</i> to the power of each scaled score. The results are positive, and larger scores give larger results. Divide each result by the sum of all three, so that the weights add up to 1. This operation is called <dfn>softmax</dfn> <a class="cite" href="#ref-bridle">(Bridle, 1990)</a>.</p>
+        <div class="formula">
+          <math display="block" aria-label="A 2 j equals e to the s j divided by the sum of e to the s 0, e to the s 1 and e to the s 2">
+            <msub><mi>A</mi><mrow><mn>2</mn><mo>,</mo><mi>j</mi></mrow></msub><mo>=</mo>
+            <mfrac><msup><mi>e</mi><msub><mi>s</mi><mi>j</mi></msub></msup><mrow><msup><mi>e</mi><msub><mi>s</mi><mn>0</mn></msub></msup><mo>+</mo><msup><mi>e</mi><msub><mi>s</mi><mn>1</mn></msub></msup><mo>+</mo><msup><mi>e</mi><msub><mi>s</mi><mn>2</mn></msub></msup></mrow></mfrac>
+          </math>
+        </div>
+        <p id="softmaxExample"></p>
+        <p><strong>4. Mix the messages.</strong> This is exactly the weighted average from section 2, except that the weights now come from steps 1 to 3 instead of a manual slider.</p>
+        <div class="formula">
+          <math display="block" aria-label="z 2 equals the sum over j of A 2 j times x j">
+            <msub><mi>z</mi><mn>2</mn></msub><mo>=</mo><munder><mo>&sum;</mo><mi>j</mi></munder>
+            <msub><mi>A</mi><mrow><mn>2</mn><mo>,</mo><mi>j</mi></mrow></msub><mo>&times;</mo><msub><mi>x</mi><mi>j</mi></msub>
+          </math>
+        </div>
+        <p id="mixExample"></p>
+        <p>In the interactive panel, play the steps and watch the dot for “bank” move on the map at step 4, then switch phrases and play them again.</p>
+      </div>
+      <div class="lab" id="player">
+        <div class="spread">
+          <div class="choice context" role="group" aria-label="Change the context for this calculation"></div>
+          <span class="note">Receiver: <strong>bank</strong> <span class="position">(<i>i</i> = 2)</span></span>
+        </div>
+        <div class="row player">
+          <button class="primary" id="play"></button>
+          <div class="steps" role="group" aria-label="Attention calculation">
+            <button>1. Score</button><button>2. Scale</button><button>3. Softmax</button><button>4. Mix</button>
+          </div>
+        </div>
+        <p class="explain stack" aria-live="polite"></p>
+        <div class="stage">
+          <div class="formula stack" id="equation"></div>
+          <div class="stack" id="work"></div>
+          <div class="stage-end stack" id="total"></div>
+        </div>
+        <p class="note stack" id="try"></p>
+        <figure class="mix-map">
+          <svg class="embedding-map" id="attnMap" viewBox="0 -40 320 343" role="img" aria-labelledby="attnTitle attnDescription">
+            <title id="attnTitle">The embedding of “bank” before and after Attention</title>
+            <desc id="attnDescription"></desc>
+            <g transform="translate(160 132)">
+              <use href="#mapAxes" style="--map-diagonal: 0"/>
+              <g class="lining-arrows">
+                <defs>
+                  <marker id="headBank" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M0 0L10 5L0 10Z"/></marker>
+                  <marker id="headClue" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M0 0L10 5L0 10Z"/></marker>
+                </defs>
+                <path class="to-bank" id="attnBankArrow" d="M-104 104L-6.4 6.4" marker-end="url(#headBank)"/>
+                <path class="to-clue to-river" d="M-104 104H99" marker-end="url(#headClue)"/>
+                <path class="to-clue to-savings" d="M-104 104V-99" marker-end="url(#headClue)"/>
+                <path class="angle" id="attnAngle" d="M-74 104A30 30 0 0 0 -82.8 82.8"/>
+                <text id="attnAngleLabel" x="-61.5" y="86.4">45°</text>
+              </g>
+              <use href="#mapReferences"/>
+              <use class="marker bank-motion" href="#bankMarker"/>
+            </g>
+          </svg>
+          <figcaption>
+            <h3>Where “bank” ends up</h3>
+            <div class="math stack" id="attnArithmetic"></div>
+            <p class="note stack" aria-live="polite" id="attnMeaning"></p>
+          </figcaption>
+        </figure>
+        <div class="matrix-work">
+          <h3>What does “bank” receive?</h3>
+          <p id="weightSummary" aria-live="polite"></p>
+        </div>
+      </div>
+      <div class="prose">
+        <p><strong>Same weights, different message.</strong> Switching from “river” to “savings” leaves all three scores for “bank” unchanged, so the weights stay the same. The message changes: one word pulls “bank” toward water, the other toward finance.</p>
+        <p><strong>What happens if we mix again?</strong> With the slider at 60% in section 2, each step closes 60% of the remaining gap between “bank” and its neighbor. There we held the neighbor fixed. When all the words repeatedly mix with one another, their vectors can become nearly identical. This tendency has been shown for networks made of self-Attention alone, without residual connections or feed-forward layers <a class="cite" href="#ref-dong">(Dong et al., 2021)</a>.</p>
+        <button class="plain math-toggle" aria-expanded="false" aria-controls="simpleMatrix"><span>Show</span> all receivers at once</button>
+        <div class="matrix-work" id="simpleMatrix" hidden>
+          <p>Every word can be a receiver, not just “bank”. Putting all the dot products in one table gives <i>XX</i><sup>T</sup>, where the superscript T swaps rows and columns, and softmax is then applied to each row separately.</p>
+          <div class="formula math"><span><i>A</i> = softmax<sub>rows</sub>(<i>XX</i><sup>T</sup> / &radic;<i>d</i>)</span><span><i>Z</i> = <i>AX</i></span></div>
+          <p class="note">Here <span class="math"><i>d</i> = 2</span> is the number of coordinates. Why divide by &radic;<i>d</i>? Suppose all the coordinates of two random vectors are independent, each with mean 0 and variance 1. Their dot product has standard deviation &radic;<i>d</i>, so dividing by &radic;<i>d</i> brings it back to 1. This motivates the scaling, even though our hand-picked vectors do not meet those assumptions.</p>
+        </div>
+      </div>
+    </div>
+  </details>
+  <details id="jobs">
+    <summary><span class="index">04</span><span class="topic">Why one vector is not enough</span><span class="subtle">What a word needs, offers and delivers</span></summary>
+    <div class="lesson reading">
+      <div class="prose">
+        <p><strong>Did we give the clue enough weight?</strong> To distinguish the two senses of “bank”, we’d like the surrounding clue to count more than “bank” itself. Look back at section 3:</p>
+        <ul>
+          <li>“The” still gets 26%, although it tells us nothing about which sense of “bank” is intended.</li>
+          <li>“Bank” gives itself as much weight as its clue, 37% each, so it only moves partway.</li>
+        </ul>
+        <p><strong>The cause.</strong> In section 3, we asked the same vector <i>x</i> to do three different jobs:</p>
+        <ol>
+          <li><strong><em>Describe what context the receiver needs.</em></strong> On its own, “bank” sits halfway between water and finance, so it needs a neighbor that settles which kind of bank it is. A pronoun such as “it” might instead need the noun it refers to. But <i>x</i><sub>2</sub> describes water and finance, not what type of information is missing.</li>
+          <li><strong><em>Describe what context each sender can offer.</em></strong> Some words make useful clues and others do not. In “the river bank”, “river” settles which kind of bank it is. Yet “bank” scores itself as highly as it scores “river”, even though “bank” cannot settle its own meaning.</li>
+          <li><strong><em>Carry the content each sender delivers.</em></strong> Once the weights are set, the receiver blends the messages into its new vector. “River” and “savings” are equally good clues, but they send different messages: <span class="vector">[1, 0]</span> for water and <span class="vector">[0, 1]</span> for finance.</li>
+        </ol>
+        <p>The fix is to give each job its own vector. A <dfn><strong>query</strong></dfn> describes the context a word needs (point 1 above), a <dfn><strong>key</strong></dfn> describes the context it can offer (point 2), and a <dfn><strong>value</strong></dfn> carries the message it delivers (point 3). Lining up the receiver’s query with each sender’s key then measures need against offer, while the values carry the messages. Section 5 builds exactly these three vectors.</p>
+        <p><strong>An aside: Attention is not correlation.</strong> An Attention weight is directional: it says how much of one sender’s message goes into one receiver’s update. A <dfn>Pearson correlation</dfn> is not: it measures the linear association between two variables, and swapping them leaves it unchanged. Our example shows the difference. The raw scores are symmetric, <span class="math"><i>x</i><sub><i>i</i></sub> &middot; <i>x</i><sub><i>j</i></sub> = <i>x</i><sub><i>j</i></sub> &middot; <i>x</i><sub><i>i</i></sub></span>, so “river” and “bank” score each other at 0.5. Yet “bank” gives “river” 37%, while “river” gives “bank” about 32%, because softmax divides each row by its own total. With the separate query and key vectors of section 5, even the scores stop being symmetric.</p>
+      </div>
+    </div>
+  </details>
+  <details id="roles">
+    <summary><span class="index">05</span><span class="topic">Query, Key and Value vectors</span><span class="subtle">Where Q, K and V come from</span></summary>
+    <div class="lesson">
+      <div class="prose">
+        <p class="big-idea">Give every word three vectors, one for each job: a query for the context it needs, a key for what it has to offer and a value for the content it delivers.</p>
+        <p>This is the design of the transformer <a class="cite" href="#ref-vaswani">(Vaswani et al., 2017)</a>. In section 3, the input vector <i>x</i> did all three jobs, and section 4 showed why that holds it back. From now on, each word <i>j</i> keeps its single input vector <i>x</i><sub><i>j</i></sub>, but three new vectors are computed from it: a <em>query</em> <i>q</i><sub><i>j</i></sub>, used only when it is the receiver; a <em>key</em> <i>k</i><sub><i>j</i></sub>, used only when it is a sender being scored; and a <em>value</em> <i>v</i><sub><i>j</i></sub>, the message it delivers if it gets weight. The four steps stay the same, and only two formulas change: the score uses the receiver’s query and the sender’s key instead of <span class="math"><i>x</i><sub><i>i</i></sub> &middot; <i>x</i><sub><i>j</i></sub></span>, and the mix adds up values instead of input vectors:</p>
+        <div class="formula math"><span><i>r</i><sub><i>ij</i></sub> = <i>q</i><sub><i>i</i></sub> &middot; <i>k</i><sub><i>j</i></sub></span><span><i>z</i><sub><i>i</i></sub> = &sum;<sub><i>j</i></sub> <i>A</i><sub><i>ij</i></sub> <i>v</i><sub><i>j</i></sub></span></div>
+        <p><strong>Where do the three vectors come from?</strong> Each one is computed from the word’s input row <i>x</i> by its own rule. So far, in our toy example, each row of the embedding table <i>E</i> has held just two numbers: [water, finance]. There is a catch. “Bank” is exactly halfway between “river” and “savings”. With a fixed query, any linear rule for turning those two numbers into a key would put the score for “bank” halfway between the scores for the two clues. We couldn’t make <em>both</em> clues score higher than “bank”.</p>
+        <p>So we give the toy model two extra inputs: <i>a</i>, how much context the word needs, and <i>b</i>, how strong a clue it offers. The new row is <span class="math"><i>x</i> = [<i>a</i>, <i>b</i>, <i>w</i>, <i>f</i>]</span>. The last two numbers, <i>w</i> and <i>f</i>, are the same water and finance coordinates as before.</p>
+        <table class="score-inputs" aria-label="Full input matrix X, with the two highlighted entries used in the first product for bank and its neighbor">
+          <thead>
+            <tr><th scope="col">Token</th><th scope="col" class="row-name"><i>X</i></th><th scope="col"><i>a</i><span class="note">needs</span></th><th scope="col"><i>b</i><span class="note">offers</span></th><th scope="col"><i>w</i><span class="note">water</span></th><th scope="col"><i>f</i><span class="note">finance</span></th></tr>
+          </thead>
+          <tbody id="scoreInputs"></tbody>
+        </table>
+        <p>Here are our three toy rules. In a real model, these rules are learned during training and then stay fixed at inference time; here we pick them by hand. For receiver <i>i</i> and sender <i>j</i>, the query and the key together give the score <i>r</i><sub><i>ij</i></sub>, while the value is the message we mix:</p>
+        <div class="formula math qkv">
+          <span><i>r</i><sub><i>ij</i></sub> = <span class="labeled"><span>[<i>a</i><sub><i>i</i></sub>, <i>w</i><sub><i>i</i></sub> &minus; <i>f</i><sub><i>i</i></sub>]</span><span class="brace" aria-hidden="true"></span><span class="tag"><i>q</i><sub><i>i</i></sub> <span>query</span></span></span> &middot; <span class="labeled from-sender"><span>[<i>b</i><sub><i>j</i></sub>, <i>a</i><sub><i>j</i></sub>]</span><span class="brace" aria-hidden="true"></span><span class="tag"><i>k</i><sub><i>j</i></sub> <span>key</span></span></span></span>
+          <span>Message = <span class="labeled from-sender"><span>[<i>w</i><sub><i>j</i></sub>, <i>f</i><sub><i>j</i></sub>]</span><span class="brace" aria-hidden="true"></span><span class="tag"><i>v</i><sub><i>j</i></sub> <span>value</span></span></span></span>
+        </div>
+        <p><strong>Why these rules?</strong> The first product in a score is <span class="math"><i>a</i><sub><i>i</i></sub> &times; <i>b</i><sub><i>j</i></sub></span>: how much the receiver needs context, times how strong a clue the sender offers. That is why the query starts with <i>a</i> and the key starts with <i>b</i>, and it changes what lining up means: in section 3, two vectors lined up when the words shared meaning, whereas now a query and a key line up when what the receiver needs matches what the sender offers. When “bank” receives from “<span class="mix-clue"></span>”, for instance, this product is <span class="math">2 &times; 2</span>, the two highlighted 2s in the table above. Meanwhile, the value copies <i>w</i> and <i>f</i>, so the message is still the word’s meaning, just as before.</p>
+        <p>The second product, <span class="math">(<i>w</i><sub><i>i</i></sub> &minus; <i>f</i><sub><i>i</i></sub>) &times; <i>a</i><sub><i>j</i></sub></span>, is where the two parts meet: the receiver’s meaning, water minus finance, also feeds into the score. For “bank” this product is zero, because its water and finance numbers are equal (<span class="math">0.5 &minus; 0.5 = 0</span>), but it matters when the direction is reversed, as you will see below.</p>
+        <p class="note">We chose both the extra features and the rules by hand. The example shows what separate projections can do, not that they automatically find better clues. Section 6 explains how a real model learns them.</p>
+      </div>
+      <div class="lab" id="projections">
+        <div class="spread"><h3>Three rules, three matrix multiplications</h3><div id="projectToken" class="choice" role="group" aria-label="Input token"></div></div>
+        <p class="note lab-lead">Each rule above is a matrix multiplication: <span class="math nowrap"><i>q</i> = <i>x</i> <i>W</i><sub>Q</sub></span>, <span class="math nowrap"><i>k</i> = <i>x</i> <i>W</i><sub>K</sub></span> and <span class="math nowrap"><i>v</i> = <i>x</i> <i>W</i><sub>V</sub></span>. Pick a word to see its three vectors, then pick Query, Key or Value to see that row’s matrix at work.</p>
+        <div id="inputX"></div>
+        <div id="ruleRows">
+          <div class="breakdown" data-role="q">
+            <b>Query <i>q</i> <span class="via math"><i>x</i> <i>W</i><sub>Q</sub></span></b>
+            <div class="math" id="qRule"></div>
+            <span class="vector" id="q"></span>
+          </div>
+          <div class="breakdown" data-role="k">
+            <b>Key <i>k</i> <span class="via math"><i>x</i> <i>W</i><sub>K</sub></span></b>
+            <div class="math" id="kRule"></div>
+            <span class="vector" id="k"></span>
+          </div>
+          <div class="breakdown" data-role="v">
+            <b>Value <i>v</i> <span class="via math"><i>x</i> <i>W</i><sub>V</sub></span></b>
+            <div class="math" id="vRule"></div>
+            <span class="vector" id="v"></span>
+          </div>
+        </div>
+        <p class="note" id="projectionNote" aria-live="polite"></p>
+        <div class="matrix-work" id="matrixWork">
+          <div class="spread">
+            <h3>The same rule as <i>x</i> times a matrix</h3>
+            <div class="choice" id="matrixChoice" role="group" aria-label="Show the matrix for">
+              <button data-role="q" aria-pressed="true">Query</button>
+              <button data-role="k" aria-pressed="false">Key</button>
+              <button data-role="v" aria-pressed="false">Value</button>
+            </div>
+          </div>
+          <p class="note">Read the matrix one column at a time: multiply its four entries by the four inputs <i>a</i>, <i>b</i>, <i>w</i>, <i>f</i> in order, and add. Columns 0 and 1 give the two output coordinates, written [0] and [1]. Here 1 copies an input, 0 ignores it and &minus;1 subtracts it, so each column computes one of the two expressions in the rule above.</p>
+          <div id="multiplication" aria-live="polite"></div>
+        </div>
+      </div>
+      <div class="prose">
+        <p><strong>The payoff.</strong> Now apply the rules to every word. The query of “bank” (the receiver) is <span class="vector">[2, 0]</span>, and the table below lists the keys and values of the three senders, together with the scores and weights they produce. The weights come from the same steps as in section 3; scaling still divides by &radic;2, because queries and keys have two numbers each.</p>
+        <table class="score-inputs" id="qkvTable" aria-label="Keys, values, scores and weights for the receiver bank">
+          <thead><tr><th scope="col">Sender</th><th scope="col">Key <i>k</i><sub><i>j</i></sub></th><th scope="col">Value <i>v</i><sub><i>j</i></sub></th><th scope="col">Score <i>r</i><sub>2,<i>j</i></sub></th><th scope="col">Weight <i>A</i><sub>2,<i>j</i></sub></th></tr></thead>
+          <tbody id="qkvRows"></tbody>
+        </table>
+        <p>For example, “bank” gives “<span class="mix-clue"></span>” its highest score: <span class="math"><i>r</i><sub>2,1</sub> = <i>q</i><sub>2</sub> &middot; <i>k</i><sub>1</sub> = <span class="vector">[2, 0]</span> &middot; <span class="vector">[2, 0]</span> = 2 &times; 2 + 0 &times; 0 = 4</span>.</p>
+        <p id="qkvSummary"></p>
+        <figure class="mix-map" id="qkvFigure">
+          <svg class="embedding-map" id="qkvMap" viewBox="0 -40 320 343" role="img" aria-labelledby="qkvMapTitle qkvMapDescription">
+            <title id="qkvMapTitle">The embedding of “bank” in section 3 and with queries, keys and values</title>
+            <desc id="qkvMapDescription"></desc>
+            <g transform="translate(160 132)">
+              <use href="#mapAxes" style="--map-diagonal: 0"/>
+              <g class="lining-arrows">
+                <defs>
+                  <marker id="headQkv" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M0 0L10 5L0 10Z"/></marker>
+                  <marker id="headQkvClue" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M0 0L10 5L0 10Z"/></marker>
+                  <marker id="headQkvOld" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0L10 5L0 10Z"/></marker>
+                </defs>
+                <path class="to-clue to-river" d="M-104 104H99" marker-end="url(#headQkvClue)"/>
+                <path class="to-clue to-savings" d="M-104 104V-99" marker-end="url(#headQkvClue)"/>
+                <path class="was-bank" id="qkvOldArrow" marker-end="url(#headQkvOld)"/>
+                <path class="to-bank" id="qkvBankArrow" marker-end="url(#headQkv)"/>
+              </g>
+              <use href="#mapReferences"/>
+              <g id="qkvOldPoint"><circle r="5"/><text y="-13">section 3</text></g>
+              <use class="marker" id="qkvBankPoint" href="#bankMarker"/>
+            </g>
+          </svg>
+          <figcaption>
+            <h3>Where “bank” ends up now</h3>
+            <div class="math" id="qkvArithmetic"></div>
+            <p class="note" aria-live="polite" id="qkvMeaning"></p>
+            <button class="plain" id="qkvReplay">Replay the move</button>
+          </figcaption>
+        </figure>
+      </div>
+    </div>
+    <div class="lesson">
+      <div class="lab" id="direction">
+        <div class="spread">
+          <h3>What if the information flows the other way?</h3>
+          <button id="reverse" class="plain accent"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18l-5-5m5 15H3l5 5"/></svg>Reverse direction</button>
+        </div>
+        <div class="score-pair">
+          <div><span class="note">Sender</span><b id="pairSender"></b><span class="vector" id="pairKey"></span><span class="note">Key</span></div>
+          <svg class="icon" aria-hidden="true"><use href="#forward"/></svg>
+          <div><span class="note">Receiver</span><b id="pairReceiver"></b><span class="vector" id="pairQuery"></span><span class="note">Query</span></div>
+        </div>
+        <div class="math" id="pairScore" aria-live="polite"></div>
+        <p class="note" id="pairMessage"></p>
+      </div>
+      <div class="prose">
+        <p><strong>Now even the raw scores can differ by direction.</strong> “Bank” needs a clue from “<span class="mix-clue"></span>”, but does “<span class="mix-clue"></span>” need one from “bank”? When “bank” receives, it uses its query <span class="vector">[2, 0]</span>; when it sends, it uses its key <span class="vector">[1, 2]</span>. Reverse the direction in the panel. We’re comparing a different query with a different key, not just swapping the order of the same two vectors.</p>
+      </div>
+    </div>
+  </details>
+  <details id="learned">
+    <summary><span class="index">06</span><span class="topic">Learning the matrices</span><span class="subtle">Projections, heads and training</span></summary>
+    <div class="lesson reading">
+      <div class="prose">
+        <p class="big-idea">A transformer learns the matrices that turn a token’s input into a query, a key and a value. Within a head, the same matrices apply at every position.</p>
+        <p><strong>From one word to the whole phrase.</strong> In section 5 we picked the three matrices <i>W</i><sub>Q</sub>, <i>W</i><sub>K</sub> and <i>W</i><sub>V</sub> by hand; a real transformer learns them from data. Multiplying a token’s input row by <i>W</i><sub>Q</sub> gives its query, an operation called a <dfn>projection</dfn>. Applying it to all rows of <i>X</i> produces <i>Q</i>, a table of queries, and the same idea gives the keys <i>K</i> and the values <i>V</i>.</p>
+        <div class="formula math"><span><i>Q</i> = <i>XW</i><sub>Q</sub></span><span><i>K</i> = <i>XW</i><sub>K</sub></span><span><i>V</i> = <i>XW</i><sub>V</sub></span></div>
+        <p>An <dfn>Attention head</dfn> uses these queries and keys to score senders, then mixes their values. It can compute each key once and reuse it for every receiver. Queries and keys must have the same number of coordinates, <i>d</i><sub><i>k</i></sub>, so we can take their dot product. Values can have a different number of coordinates. In section 5, each projection takes four inputs and produces two outputs.</p>
+        <p><strong>No labeled compartments in a real model.</strong> Our toy table <i>E</i> keeps what a word needs, what it offers and what it means in separate, named columns. In a real embedding table, none of the columns comes with a label. A feature can be spread across many coordinates, and different features can use overlapping sets of coordinates <a class="cite" href="#ref-elhage22">(Elhage et al., 2022)</a>. Training adjusts <i>E</i> and the three projection matrices together. Each projection learns which combinations of columns to read out for its own job.</p>
+        <p>Also, unlike our toy matrices, the learned matrices are not limited to 0, 1 and &minus;1. Their entries can be numbers such as 0.031 or &minus;0.27. With 4,096 inputs and 128 outputs, for example, <i>W</i><sub>Q</sub> has 524,288 entries. The query, key and value are not stored side by side in <i>E</i>. They are three different readings of the same input row, which in later layers already reflects the context.</p>
+        <p><strong>What is learned, and what is computed?</strong> The embedding table <i>E</i> and the projection matrices <i>W</i><sub>Q</sub>, <i>W</i><sub>K</sub> and <i>W</i><sub>V</sub> are learned parameters. The Attention weights in <i>A</i> are computed from the input during training and recomputed for each phrase at inference:</p>
+                <div class="phases" role="group" aria-label="Training time compared with inference time">
+                  <div class="phase">
+                    <b>Training time</b>
+                    <p>Parameters adjusted to reduce the loss</p>
+                    <ul>
+                      <li>The embedding table <i>E</i></li>
+                      <li>The projections <i>W</i><sub>Q</sub>, <i>W</i><sub>K</sub> and <i>W</i><sub>V</sub></li>
+                    </ul>
+                  </div>
+                  <div class="phase">
+                    <b>Inference time</b>
+                    <p>Quantities computed for the phrase, with the parameters fixed</p>
+                    <ul>
+                      <li>The input rows of <i>X</i>, initially drawn from <i>E</i></li>
+                      <li>The queries, keys and values <i>Q</i>, <i>K</i> and <i>V</i></li>
+                      <li>The scores, then the Attention weights in <i>A</i></li>
+                      <li>The head’s output vectors, the rows of <i>Z</i></li>
+                    </ul>
+                  </div>
+                </div>
+      </div>
+    </div>
+  </details>
+  <details id="matrix">
+    <summary><span class="index">07</span><span class="topic">Masked Attention</span><span class="subtle">The Attention matrix and causal masking</span></summary>
+    <div class="lesson">
+      <div class="prose">
+        <p class="big-idea">Every word is a receiver, with its own row of weights. For left-to-right prediction, each word may read only itself and earlier words, both in training and when the model generates text.</p>
+        <p>So far we have focused on “bank”. A transformer can compute all rows of the Attention matrix <i>A</i> in parallel, one per receiver. Select “bank” and read across its row: you will recognize the percentages from section 5.</p>
+        <p><strong>Why are some cells blocked?</strong> When the model predicts the word after “the”, it must not see the answer. A <dfn>causal mask</dfn> blocks every cell to the right of the diagonal <a class="cite" href="#ref-vaswani">(Vaswani et al., 2017)</a>. That is why “the”, the first word, gives itself 100%.</p>
+        <p><strong>When is full context useful?</strong> An encoder reading a complete sentence can use clues on either side. In “the bank by the river”, for example, the clue comes <em>after</em> “bank”.</p>
+        <p>In our three-word example, select “the”, then switch to Full context. Now “the” can read both later words. The last row stays the same here because the inputs to this head are fixed and “bank” could already see all three words. In a later layer, even that row could change.</p>
+      </div>
+      <div class="lab">
+        <div class="spread">
+          <div class="choice context" role="group" aria-label="Change the context for the matrix"></div>
+          <div class="choice" id="mask" role="group" aria-label="Visibility">
+            <button aria-pressed="true">Causal</button><button aria-pressed="false">Full context</button>
+          </div>
+        </div>
+        <div class="heat" id="heat" role="group" aria-label="Attention weights by receiver row and sender column"></div>
+        <p id="readRow" aria-live="polite"></p>
+        <p class="note">Rows are receivers. Columns are senders. Each row totals 100% before rounding.</p>
+      </div>
+      <div class="prose">
+        <p><strong>From weights to outputs.</strong> Each row of <i>A</i> mixes the messages in <i>V</i>, and putting the results in a table <i>Z</i>, one row per receiver, is exactly what <span class="math"><i>Z</i> = <i>AV</i></span> means. In sections 2 and 3 the messages were the input vectors themselves; from section 5 on, they are the values computed from those inputs.</p>
+        <button class="plain math-toggle" aria-expanded="false" aria-controls="fullFormula"><span>Show</span> the masked Attention formula</button>
+        <div class="matrix-work" id="fullFormula" hidden>
+          <p>First, <span class="math"><i>QK</i><sup>T</sup></span> computes all the query-key dot products at once, with T turning the rows of keys into columns. For three tokens this gives nine scores. Each key has <span class="math"><i>d</i><sub><i>k</i></sub> = 2</span> coordinates, so we divide each score by &radic;2.</p>
+          <p>Before softmax, we add the mask <i>B</i>: 0 for allowed positions and &minus;&infin; for blocked ones. As a score tends to &minus;&infin;, its exponential tends to 0, so a blocked position gets zero weight. With full context, every entry of <i>B</i> is 0. Finally, we apply softmax to each row separately and mix the values.</p>
+          <div class="formula">
+            <math display="block" aria-label="A equals row-wise softmax of Q K transpose divided by the square root of d k, plus mask B inside the softmax">
+              <mi>A</mi><mo>=</mo><msub><mi>softmax</mi><mtext>rows</mtext></msub><mo>(</mo>
+              <mfrac><mrow><mi>Q</mi><msup><mi>K</mi><mi mathvariant="normal">T</mi></msup></mrow><msqrt><msub><mi>d</mi><mi>k</mi></msub></msqrt></mfrac>
+              <mo>+</mo><mi>B</mi><mo>)</mo>
+            </math>
+            <math display="block"><mi>Z</mi><mo>=</mo><mi>A</mi><mi>V</mi></math>
+          </div>
+        </div>
+        <p class="note">The original transformer runs several heads in parallel, each with its own projections <a class="cite" href="#ref-vaswani">(Vaswani et al., 2017)</a>. For each token, it places the heads’ outputs side by side and multiplies the resulting row by an output matrix <i>W</i><sub>O</sub>. This gives an update the same width as the input, so the residual connection can add the two.</p>
+      </div>
+    </div>
+    <div class="lesson">
+      <div class="prose">
+        <h3>When is the mask used?</h3>
+        <p>The causal rule is the same in both phases. During training, the model sees the whole phrase at once, so it must hide later words from each receiver. The same applies when it reads a whole prompt at once. When it generates one token at a time, there are no future tokens to hide from the newest row. Switch between the phases to see the difference.</p>
+      </div>
+      <div class="lab" id="maskUse">
+        <div class="spread">
+          <h3>One mask, two phases</h3>
+          <div class="choice" id="useMode" role="group" aria-label="Phase">
+            <button aria-pressed="true">In training</button><button aria-pressed="false">In generation</button>
+          </div>
+        </div>
+        <div id="useGrid" role="group" aria-label="Which words each receiver can read and which word follows in the example"></div>
+        <p id="useCaption" aria-live="polite"></p>
+        <div><button id="useNext" hidden>Add the next word</button></div>
+      </div>
+      <div class="prose">
+        <p><strong>Which models use it?</strong> Here is where the causal rule applies in three common transformer designs:</p>
+        <div class="mask-uses">
+          <div class="mask-use">
+            <div class="minis"><span><span class="mini" data-pattern="causal"></span>Causal</span></div>
+            <b>Decoder only</b>
+            <p><strong>Generates text.</strong> Each token can read itself and earlier tokens, including when the model processes a prompt.</p>
+            <p class="note">GPT <a class="cite" href="#ref-radford">(Radford et al., 2018)</a> and many chat assistants</p>
+          </div>
+          <div class="mask-use">
+            <div class="minis"><span><span class="mini" data-pattern="full"></span>Full</span></div>
+            <b>Encoder only</b>
+            <p><strong>Classifies a sentence, for example.</strong> With full context, each word can read every word in the sentence, in both training and inference.</p>
+            <p class="note">BERT <a class="cite" href="#ref-devlin">(Devlin et al., 2019)</a></p>
+          </div>
+          <div class="mask-use">
+            <div class="minis"><span><span class="mini" data-pattern="full"></span>Encoder</span><span><span class="mini" data-pattern="causal"></span>Decoder</span></div>
+            <b>Encoder and decoder</b>
+            <p><strong>Translates text.</strong> The encoder reads the source sentence with full context. The decoder uses causal self-Attention over the translation so far. It can also read the entire source through <dfn>cross-Attention</dfn>: the decoder supplies the queries, the encoder the keys and values.</p>
+            <p class="note">The original transformer <a class="cite" href="#ref-vaswani">(Vaswani et al., 2017)</a></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </details>
+  <details id="retrieval">
+    <summary><span class="index">08</span><span class="topic">Is it retrieval?</span><span class="subtle">What the lookup analogy gets right and wrong</span></summary>
+    <div class="lesson reading">
+      <div class="prose">
+        <p class="big-idea">Attention is usually introduced as a database lookup: a query is matched against stored keys, and the matching values are retrieved. That picture is a helpful analogy, but it can be misleading. This is why this tutorial built Attention from mixing and scoring alone in sections 2 and 3, before naming any queries, keys or values. Here we ask what the mathematics actually guarantees.</p>
+        <p><strong>The lookup analogy.</strong> In section 4, we gave each vector a job: the query describes what a receiver needs, the key what a sender offers and the value what it delivers. The vocabulary is familiar from databases and from networks that read from memory, where a query is compared with stored keys and the matching values are returned <span class="cite">(<a href="#ref-graves">Graves et al., 2014</a>; <a href="#ref-sukhbaatar">Sukhbaatar et al., 2015</a>; <a href="#ref-miller">Miller et al., 2016</a>)</span>. Attention is a <em>soft</em> version of that lookup: instead of returning the single best match, it returns a weighted average of the available values.</p>
+        <p><strong>Why the analogy can mislead.</strong> The lookup picture suggests three things that the Attention formula does not guarantee:</p>
+        <ul>
+          <li><strong><em>Something is retrieved.</em></strong> Softmax gives every allowed sender a positive weight, so each output is a blend of all the values, not a copy of the best match, although it can come close when one score dominates. In section 5, “bank” took 76.8% of its update from the clue, but also 18.7% from itself and 4.5% from “the”.</li>
+          <li><strong><em>Queries and keys have a fixed meaning.</em></strong> Only the product of the query and key matrices affects the scores. As shown below, the query and key vectors can be changed without changing any output, so their individual coordinates have no unique interpretation.</li>
+          <li><strong><em>Every head looks something up.</em></strong> Some trained heads do behave like retrieval, but others follow simple patterns, such as attending to the previous token, as discussed below.</li>
+        </ul>
+        <p>Take one self-Attention head with full context and the linear projections from section 6. Substituting for <i>Q</i>, <i>K</i> and <i>V</i> in the formula from section 7 gives:</p>
+        <div class="formula">
+          <math display="block" aria-label="Z equals row-wise softmax of X W Q W K transpose X transpose divided by the square root of d k, times X W V">
+            <mi>Z</mi><mo>=</mo><msub><mi>softmax</mi><mtext>rows</mtext></msub><mo>(</mo>
+            <mfrac><mrow><mi>X</mi><msub><mi>W</mi><mi mathvariant="normal">Q</mi></msub><msubsup><mi>W</mi><mi mathvariant="normal">K</mi><mi mathvariant="normal">T</mi></msubsup><msup><mi>X</mi><mi mathvariant="normal">T</mi></msup></mrow><msqrt><msub><mi>d</mi><mi>k</mi></msub></msqrt></mfrac>
+            <mo>)</mo><mi>X</mi><msub><mi>W</mi><mi mathvariant="normal">V</mi></msub>
+          </math>
+        </div>
+        <p>During training, gradient descent adjusts the matrices together to reduce the loss. Nothing in the loss explicitly rewards a query for describing a need or a key for describing an offer.</p>
+        <p><strong>Different vectors, identical scores.</strong> The query and key matrices enter this formula only through their product <span class="math nowrap"><i>M</i> = <i>W</i><sub>Q</sub> <i>W</i><sub>K</sub><sup>T</sup></span>. Double every query and halve every key: every score stays the same. More generally, let <i>R</i> be any invertible <span class="math nowrap"><i>d</i><sub><i>k</i></sub> &times; <i>d</i><sub><i>k</i></sub></span> matrix, and let <i>R</i><sup>&minus;T</sup> denote the transpose of its inverse. Then:</p>
+        <div class="formula math"><span>(<i>W</i><sub>Q</sub> <i>R</i>) (<i>W</i><sub>K</sub> <i>R</i><sup>&minus;T</sup>)<sup>T</sup> = <i>W</i><sub>Q</sub> <i>R</i> <i>R</i><sup>&minus;1</sup> <i>W</i><sub>K</sub><sup>T</sup> = <i>W</i><sub>Q</sub> <i>W</i><sub>K</sub><sup>T</sup></span></div>
+        <p>For a given input and trained head, “bank” has a definite query. But the scores alone cannot tell us its coordinates. Similarly, the head’s contribution after the output projection depends on <i>W</i><sub>V</sub> and on the block of rows of <i>W</i><sub>O</sub> belonging to that head only through their product <a class="cite" href="#ref-elhage21">(Elhage et al., 2021)</a>.</p>
+        <p><strong>When does a head retrieve something?</strong> Consider “river bank … river”. At the second “river”, an <dfn>induction head</dfn> can help predict “bank” by attending to the token that followed the first “river”. This is one way a model can use an example in its prompt <a class="cite" href="#ref-olsson">(Olsson et al., 2022)</a>. By contrast, some heads in BERT often attend to the previous token or to a separator <a class="cite" href="#ref-clark">(Clark et al., 2019)</a>.</p>
+        <p>The update rule of a modern Hopfield network, an associative memory that retrieves stored patterns, takes the same form as softmax Attention <a class="cite" href="#ref-ramsauer">(Ramsauer et al., 2021)</a>. Even a transformer’s feed-forward layers can be interpreted as key-value memories <a class="cite" href="#ref-geva">(Geva et al., 2021)</a>. Researchers disagree about how much the Attention weights alone can tell us about why a model made a particular prediction <span class="cite">(<a href="#ref-jain">Jain and Wallace, 2019</a>; <a href="#ref-wiegreffe">Wiegreffe and Pinter, 2019</a>)</span>.</p>
+      </div>
+    </div>
+  </details>
+  <details id="discussion">
+    <summary><span class="index">09</span><span class="topic">Beyond Query, Key, Value</span><span class="subtle">What the recipe assumes and what else has been tried</span></summary>
+    <div class="lesson">
+      <div class="prose">
+        <p class="big-idea">Section 8 showed that the names query, key and value describe an analogy, not what the formula actually does. Each part of the recipe is a design choice, and researchers have tested what happens when one is changed.</p>
+        <p>Strip away the names, and we are left with four rules:</p>
+        <ol>
+          <li><strong><em>Mixing depends on content.</em></strong> One part of the head computes <i>A</i> from the input. Another uses <i>A</i> as its weight matrix in <span class="math nowrap"><i>Z</i> = <i>AV</i></span>. This resembles a <dfn>hypernetwork</dfn>, a network that generates weights for another network <a class="cite" href="#ref-ha">(Ha et al., 2017)</a>. The mixing weights can change with the phrase while the learned matrices stay fixed. A related result for <em>linear</em> Attention is exact: its memory can be written as a matrix of “fast weights” updated with each token <a class="cite" href="#ref-schlag">(Schlag et al., 2021)</a>.</li>
+          <li><strong><em>Scores are pairwise and bilinear.</em></strong> The raw score <span class="math nowrap"><i>x</i><sub><i>i</i></sub> <i>M</i> <i>x</i><sub><i>j</i></sub><sup>T</sup></span> is linear in either input when the other is held fixed. The rank of <i>M</i> is at most <i>d</i><sub><i>k</i></sub>. That bound need not hold for <i>A</i> after softmax.</li>
+          <li><strong><em>Weights are normalized by softmax.</em></strong> Within each row, the allowed senders get positive weights that add up to 1, so each output is a weighted average. Masked senders get zero.</li>
+          <li><strong><em>Every token can reach every other.</em></strong> Full Attention compares every pair. Doubling the phrase length quadruples the number of scores, but implementations such as FlashAttention need not store the whole table at once <a class="cite" href="#ref-flash">(Dao et al., 2022)</a>.</li>
+        </ol>
+        <p><strong>Could another recipe do better?</strong> The answer depends on the task and the cost we care about. The panel compares several experiments. The small grids illustrate mixing patterns, not measured weights. Three results stand out:</p>
+        <ul>
+          <li><strong><em>Mixing without pairwise scores can work well.</em></strong> Synthesizer predicts each token’s row of Attention weights from that token alone, with a small feed-forward network, or simply learns one random-initialized matrix of weights shared by every phrase <a class="cite" href="#ref-tay">(Tay et al., 2021)</a>. Synthesizer models were competitive with a standard transformer on machine translation, language modeling, text generation and the GLUE and SuperGLUE benchmarks, and combining synthetic weights with query-key scores consistently outperformed it. MLP-Mixer mixes image patches with feed-forward networks whose weights are the same for every image; it was competitive on image classification when trained on large datasets or with modern regularization <a class="cite" href="#ref-tolstikhin">(Tolstikhin et al., 2021)</a>. gMLP mixes tokens with a fixed learned matrix and multiplies the result, element by element, with each token’s own features. It matched BERT’s pretraining perplexity, and on the fine-tuning tasks where it fell behind, a substantially larger model closed the gap <a class="cite" href="#ref-liu">(Liu et al., 2021)</a>. FNet goes furthest, replacing self-Attention with a Fourier transform that has no parameters at all. It reached 92% to 97% of the accuracy of comparable BERT models on the GLUE language benchmark, while training 80% faster on GPUs at 512 tokens <a class="cite" href="#ref-leethorp">(Lee-Thorp et al., 2022)</a>. The random Synthesizer and FNet drop rule 1 as well as rule 2: the weights that mix their tokens are the same for every phrase.</li>
+          <li><strong><em>Exact recall can be harder.</em></strong> During generation, a standard Attention head keeps the keys and values of all earlier tokens in its KV cache and compares each new query with every stored key, so the cache grows with the length of the text. Linear Attention replaces the softmax of each score with a dot product of transformed queries and keys. The keys and values can then be summed into a fixed-size matrix that is updated with each token, which made generation up to 4000 times faster on very long sequences <a class="cite" href="#ref-katharopoulos">(Katharopoulos et al., 2020)</a>. State-space models such as S4 also carry a fixed-size state <a class="cite" href="#ref-gu22">(Gu et al., 2022)</a>. The price is memory: the state must compress everything the model may need later. <a class="cite" href="#ref-arora">Arora et al. (2024)</a> trained 17 language models and found that 82% of the perplexity gap between Attention and gated-convolution models came from recalling information mentioned earlier in the text. On this task, a 70-million-parameter Attention model beat a 1.4-billion-parameter gated-convolution model. <a class="cite" href="#ref-jelassi">Jelassi et al. (2024)</a> proved that a two-layer transformer can copy strings of exponential length, whereas models with a fixed-size state are fundamentally limited by it, and found the same gap in pretrained models. Mamba makes its state updates depend on the input, so it can choose what to keep and what to forget; its 3-billion-parameter model matched transformers twice its size on language modeling, with five times higher generation throughput <a class="cite" href="#ref-gu23">(Gu and Dao, 2023)</a>. Work on Mamba-2 connects state-space models and variants of Attention through a shared family of structured matrices, and uses this connection to make Mamba’s core layer 2 to 8 times faster <a class="cite" href="#ref-dao">(Dao and Gu, 2024)</a>. Hybrid models such as Jamba interleave both types of layer; Jamba uses less memory than a comparable transformer and handles contexts of up to 256K tokens <a class="cite" href="#ref-lieber">(Lieber et al., 2024)</a>.</li>
+          <li><strong><em>Gains depend on the setting.</em></strong> Primer came from an automated search over the low-level operations of a transformer program. Its gains came mainly from two simple changes: squaring the ReLU activations and adding a depthwise convolution after each query, key and value projection. At 500 million parameters, it cut the training cost of the original T5 architecture for language modeling by a factor of 4 <a class="cite" href="#ref-so">(So et al., 2021)</a>. Multi-query Attention shares one set of keys and values among all heads, which shrinks the KV cache and speeds up generation, at some cost in quality <a class="cite" href="#ref-shazeer">(Shazeer, 2019)</a>. Grouped-query Attention shares them within groups of heads, and reached quality close to standard multi-head Attention at a speed close to multi-query Attention <a class="cite" href="#ref-ainslie">(Ainslie et al., 2023)</a>. Yet when <a class="cite" href="#ref-narang">Narang et al. (2021)</a> re-implemented many published modifications in one codebase and tested them on common tasks, most did not meaningfully improve performance. Most of those that helped were minor changes or had been developed in that same codebase, which suggests that reported gains can depend on implementation details.</li>
+        </ul>
+        <p>Sutton <a class="cite" href="#ref-sutton">(2019)</a> argued in “The Bitter Lesson” that general methods tend to win when they can put more computation to good use. For these alternatives, a practical question is how much computation each needs to reach the same quality on the same task.</p>
+      </div>
+      <div class="lab">
+        <h3>Alternative recipes at a glance</h3>
+        <table class="recipes" aria-label="Alternatives to query, key and value Attention, what they change and what they showed">
+          <thead><tr><th scope="col"><span class="visually-hidden">Mixing pattern</span></th><th scope="col">Model or study</th><th scope="col">What changes</th><th scope="col">What it showed</th></tr></thead>
+          <tbody>
+            <tr class="baseline"><td class="glyph"><span class="mini" data-pattern="attention"></span></td><th scope="row">Attention <a class="cite" href="#ref-vaswani">(2017)</a></th><td>Weights from comparing every pair of tokens, then softmax</td><td><span class="verdict">Baseline</span> The recipe this tutorial built</td></tr>
+            <tr class="band"><th colspan="4" scope="rowgroup"><span>Replace rule 2</span> Mix without query-key comparisons</th></tr>
+            <tr><td class="glyph"><span class="mini" data-pattern="synth"></span></td><th scope="row">Synthesizer <a class="cite" href="#ref-tay">(2021)</a></th><td>Weights predicted from each token alone, or even random</td><td><span class="verdict good">Competitive</span> on several tasks</td></tr>
+            <tr><td class="glyph"><span class="mini" data-pattern="mixer"></span></td><th scope="row">MLP-Mixer <a class="cite" href="#ref-tolstikhin">(2021)</a> gMLP <a class="cite" href="#ref-liu">(2021)</a></th><td>Feed-forward layers mix image patches; gMLP uses gates</td><td><span class="verdict good">Competitive</span> on vision tasks; gMLP also matched BERT on some language tasks</td></tr>
+            <tr><td class="glyph"><span class="mini" data-pattern="fourier"></span></td><th scope="row">FNet <a class="cite" href="#ref-leethorp">(2022)</a></th><td>A fixed Fourier transform replaces self-Attention</td><td><span class="verdict mixed">Trade-off</span> faster training than BERT, with lower GLUE scores</td></tr>
+            <tr class="band"><th colspan="4" scope="rowgroup"><span>Rework rules 3 and 4</span> Summarize the past instead of revisiting it</th></tr>
+            <tr><td class="glyph"><span class="mini" data-pattern="linear"></span></td><th scope="row">Linear Attention <a class="cite" href="#ref-katharopoulos">(2020)</a></th><td>Replace softmax so each query can read a running summary of keys and values</td><td><span class="verdict good">Efficiency</span> work grows linearly with length at fixed head size</td></tr>
+            <tr><td class="glyph"><span class="mini" data-pattern="ssm"></span></td><th scope="row">S4 <a class="cite" href="#ref-gu22">(2022)</a> Mamba <a class="cite" href="#ref-gu23">(2023)</a></th><td>S4 uses a fixed state transition; in Mamba it depends on the input</td><td><span class="verdict mixed">Trade-off</span> efficient on long sequences, but copying long passages can be harder</td></tr>
+            <tr class="band"><th colspan="4" scope="rowgroup"><span>Transformer variants</span> Modify and test the architecture</th></tr>
+            <tr><td class="glyph"><span class="mini" data-pattern="attention"></span></td><th scope="row">Multi-query <a class="cite" href="#ref-shazeer">(2019)</a> Grouped-query <a class="cite" href="#ref-ainslie">(2023)</a></th><td>All heads or groups of heads share keys and values</td><td><span class="verdict good">Smaller KV cache</span> can speed up generation</td></tr>
+            <tr><td class="glyph"><span class="mini" data-pattern="attention"></span></td><th scope="row">Primer <a class="cite" href="#ref-so">(2021)</a></th><td>Automated search over transformer designs</td><td><span class="verdict good">Gain</span> less computation to reach the same quality in language modeling</td></tr>
+            <tr><td class="glyph"><span class="mini" data-pattern="attention"></span></td><th scope="row">Narang et al. <a class="cite" href="#ref-narang">(2021)</a></th><td>Published variants retested in a common setting</td><td><span class="verdict poor">Caution</span> most changes brought no substantial improvement</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </details>
+  <details id="conclusion">
+    <summary><span class="index">10</span><span class="topic">Conclusion</span><span class="subtle">What this tutorial covered and what we learned</span></summary>
+    <div class="lesson reading">
+      <div class="prose">
+        <p class="big-idea">This tutorial explained how Attention lets a transformer use context. We followed one word, “bank”, through a single Attention head, with numbers small enough to check by hand, and watched its vector move toward water or finance depending on the phrase.</p>
+        <p><strong>What we learned.</strong></p>
+        <ul>
+          <li><strong><em>Embeddings need context.</em></strong> Text is split into tokens, and each token starts from its own row of the learned embedding table <i>E</i>, the same in every phrase. On its own, “bank” sits halfway between water and finance (section 1).</li>
+          <li><strong><em>Attention updates each vector with a weighted average.</em></strong> Each token receives a blend of messages from the tokens it may read, with positive weights that add up to 1 (section 2). The weights come from four steps: score each pair with a dot product, scale by <span class="math nowrap">&radic;<i>d</i><sub><i>k</i></sub></span>, normalize with softmax, and mix (section 3).</li>
+          <li><strong><em>Separate vectors for separate jobs.</em></strong> A word must say what it needs, what it offers and what it delivers. When one vector did all three jobs, “bank” gave its clue 37% of the weight, the same share it gave itself (sections 3 and 4). With queries, keys and values computed by <i>W</i><sub>Q</sub>, <i>W</i><sub>K</sub> and <i>W</i><sub>V</sub>, the clue’s share rose to 76.8%. The weights set the proportions; the values supply the content (section 5).</li>
+          <li><strong><em>Matrices are learned, weights are computed.</em></strong> Training adjusts <i>E</i> and the projection matrices, and each head applies the same matrices at every position. The Attention weights are recomputed for every phrase (section 6).</li>
+          <li><strong><em>One masked matrix for the whole phrase.</em></strong> Stacking every receiver’s weights gives the Attention matrix <i>A</i>, and <span class="math nowrap"><i>Z</i> = <i>AV</i></span> mixes all values at once. A causal mask stops each token from reading later ones (section 7).</li>
+          <li><strong><em>Retrieval is an analogy.</em></strong> The names query, key and value suggest a lookup, but each output is a blend, the scores do not pin down the queries and keys, and not every head retrieves anything (section 8).</li>
+          <li><strong><em>The recipe is a set of design choices.</em></strong> A head generates its own mixing weights from its input, much as a hypernetwork generates weights for another network. Alternatives without pairwise scores can do well on many tasks but often struggle with exact recall, and reported gains depend on the setting (section 9).</li>
+          <li><strong><em>Attention is not correlation.</em></strong> A correlation is measured across many observations and is symmetric. An Attention weight belongs to one receiver and one sender in one phrase, and swapping their roles can change it: “bank” gives “river” 37%, while “river” gives “bank” about 32% (section 4).</li>
+        </ul>
+        <p><strong>The whole recipe.</strong> Putting the pieces together, one head computes:</p>
+        <div class="formula">
+          <math display="block" aria-label="Z equals row-wise softmax of Q K transpose divided by the square root of d k plus mask B, all times V">
+            <mi>Z</mi><mo>=</mo><msub><mi>softmax</mi><mtext>rows</mtext></msub><mo>(</mo>
+            <mfrac><mrow><mi>Q</mi><msup><mi>K</mi><mi mathvariant="normal">T</mi></msup></mrow><msqrt><msub><mi>d</mi><mi>k</mi></msub></msqrt></mfrac>
+            <mo>+</mo><mi>B</mi><mo>)</mo><mi>V</mi>
+          </math>
+        </div>
+        <p class="note">We followed one head in one layer, with hand-picked numbers and no position information. A transformer stacks many layers, and in each one several heads run in parallel before a feed-forward network processes each position separately <a class="cite" href="#ref-vaswani">(Vaswani et al., 2017)</a>.</p>
+      </div>
+    </div>
+  </details>
+  <details id="references">
+    <summary><span class="index">11</span><span class="topic">References</span><span class="subtle">Seminal papers and further reading</span></summary>
+    <div class="lesson reading">
+      <div class="prose">
+        <ol class="refs">
+          <li id="ref-sennrich">Sennrich, R., Haddow, B. and Birch, A. (2016). <cite>Neural machine translation of rare words with subword units.</cite> ACL. <a href="https://arxiv.org/abs/1508.07909">arXiv:1508.07909</a><span class="note">Using byte-pair encoding to split rare words into familiar pieces.</span></li>
+          <li id="ref-rumelhart">Rumelhart, D. E., Hinton, G. E. and Williams, R. J. (1986). <cite>Learning representations by back-propagating errors.</cite> Nature, 323, 533-536. <a href="https://doi.org/10.1038/323533a0">doi:10.1038/323533a0</a><span class="note">How backpropagation computes the gradients used in training.</span></li>
+          <li id="ref-harris">Harris, Z. S. (1954). <cite>Distributional structure.</cite> Word, 10(2-3), 146-162. <a href="https://doi.org/10.1080/00437956.1954.11659520">doi:10.1080/00437956.1954.11659520</a><span class="note">How the contexts in which words occur help characterize their meaning.</span></li>
+          <li id="ref-mikolov">Mikolov, T., Chen, K., Corrado, G. and Dean, J. (2013). <cite>Efficient estimation of word representations in vector space.</cite> <a href="https://arxiv.org/abs/1301.3781">arXiv:1301.3781</a><span class="note">word2vec: learning vectors by predicting a word from its context or its context from the word.</span></li>
+          <li id="ref-bahdanau">Bahdanau, D., Cho, K. and Bengio, Y. (2015). <cite>Neural machine translation by jointly learning to align and translate.</cite> ICLR. <a href="https://arxiv.org/abs/1409.0473">arXiv:1409.0473</a><span class="note">An early use of Attention in translation: the model learns which parts of the source sentence to read at each step.</span></li>
+          <li id="ref-vaswani">Vaswani, A., Shazeer, N., Parmar, N., et al. (2017). <cite>Attention is all you need.</cite> NeurIPS. <a href="https://arxiv.org/abs/1706.03762">arXiv:1706.03762</a><span class="note">The original transformer. Section 3.2 introduces scaled dot-product Attention with queries, keys and values, division by &radic;<i>d</i><sub><i>k</i></sub>, multiple heads and causal masking. Section 3.5 describes positional encodings.</span></li>
+          <li id="ref-he">He, K., Zhang, X., Ren, S. and Sun, J. (2016). <cite>Deep residual learning for image recognition.</cite> CVPR. <a href="https://arxiv.org/abs/1512.03385">arXiv:1512.03385</a><span class="note">Residual connections add a learned update to a block’s input.</span></li>
+          <li id="ref-cheng">Cheng, J., Dong, L. and Lapata, M. (2016). <cite>Long short-term memory-networks for machine reading.</cite> EMNLP. <a href="https://arxiv.org/abs/1601.06733">arXiv:1601.06733</a><span class="note">Early self-Attention, where a sequence attends to itself.</span></li>
+          <li id="ref-bridle">Bridle, J. S. (1990). <cite>Probabilistic interpretation of feedforward classification network outputs, with relationships to statistical pattern recognition.</cite> In <cite>Neurocomputing</cite>, Springer, 227-236. <a href="https://doi.org/10.1007/978-3-642-76153-9_28">doi:10.1007/978-3-642-76153-9_28</a><span class="note">Softmax and the interpretation of classifier outputs as probabilities.</span></li>
+          <li id="ref-dong">Dong, Y., Cordonnier, J.-B. and Loukas, A. (2021). <cite>Attention is not all you need: Pure attention loses rank doubly exponentially with depth.</cite> ICML. <a href="https://arxiv.org/abs/2103.03404">arXiv:2103.03404</a><span class="note">Why token vectors can become nearly identical in networks made of self-Attention alone.</span></li>
+          <li id="ref-elhage22">Elhage, N., Hume, T., Olsson, C., et al. (2022). <cite>Toy models of superposition.</cite> Transformer Circuits Thread. <a href="https://arxiv.org/abs/2209.10652">arXiv:2209.10652</a><span class="note">How a toy network can represent more features than it has dimensions.</span></li>
+          <li id="ref-radford">Radford, A., Narasimhan, K., Salimans, T. and Sutskever, I. (2018). <cite>Improving language understanding by generative pre-training.</cite> OpenAI. <a href="https://cdn.openai.com/research-covers/language-unsupervised/language_understanding_paper.pdf">PDF</a><span class="note">The first GPT: a causally masked transformer trained to predict the next token.</span></li>
+          <li id="ref-devlin">Devlin, J., Chang, M.-W., Lee, K. and Toutanova, K. (2019). <cite>BERT: Pre-training of deep bidirectional transformers for language understanding.</cite> NAACL. <a href="https://arxiv.org/abs/1810.04805">arXiv:1810.04805</a><span class="note">A transformer that reads full context in both directions.</span></li>
+          <li id="ref-graves">Graves, A., Wayne, G. and Danihelka, I. (2014). <cite>Neural Turing machines.</cite> <a href="https://arxiv.org/abs/1410.5401">arXiv:1410.5401</a><span class="note">A network that reads from memory by content-based addressing.</span></li>
+          <li id="ref-sukhbaatar">Sukhbaatar, S., Szlam, A., Weston, J. and Fergus, R. (2015). <cite>End-to-end memory networks.</cite> NeurIPS. <a href="https://arxiv.org/abs/1503.08895">arXiv:1503.08895</a><span class="note">Soft, differentiable lookup in an external memory.</span></li>
+          <li id="ref-miller">Miller, A., Fisch, A., Dodge, J., et al. (2016). <cite>Key-value memory networks for directly reading documents.</cite> EMNLP. <a href="https://arxiv.org/abs/1606.03126">arXiv:1606.03126</a><span class="note">Separates what is matched (keys) from what is returned (values).</span></li>
+          <li id="ref-elhage21">Elhage, N., Nanda, N., Olsson, C., et al. (2021). <cite>A mathematical framework for transformer circuits.</cite> Transformer Circuits Thread. <a href="https://transformer-circuits.pub/2021/framework/index.html">transformer-circuits.pub</a><span class="note">Reads each head as a QK circuit, which decides where to look, and an OV circuit, which decides what to move.</span></li>
+          <li id="ref-olsson">Olsson, C., Elhage, N., Nanda, N., et al. (2022). <cite>In-context learning and induction heads.</cite> Transformer Circuits Thread. <a href="https://arxiv.org/abs/2209.11895">arXiv:2209.11895</a><span class="note">Heads that find a previous occurrence and copy what followed it.</span></li>
+          <li id="ref-clark">Clark, K., Khandelwal, U., Levy, O. and Manning, C. D. (2019). <cite>What does BERT look at? An analysis of BERT’s attention.</cite> BlackboxNLP. <a href="https://arxiv.org/abs/1906.04341">arXiv:1906.04341</a><span class="note">Catalogs heads that attend to positions, punctuation and syntax.</span></li>
+          <li id="ref-ramsauer">Ramsauer, H., Sch&auml;fl, B., Lehner, J., et al. (2021). <cite>Hopfield networks is all you need.</cite> ICLR. <a href="https://arxiv.org/abs/2008.02217">arXiv:2008.02217</a><span class="note">Attention as one retrieval step of an associative memory.</span></li>
+          <li id="ref-geva">Geva, M., Schuster, R., Berant, J. and Levy, O. (2021). <cite>Transformer feed-forward layers are key-value memories.</cite> EMNLP. <a href="https://arxiv.org/abs/2012.14913">arXiv:2012.14913</a><span class="note">Key and value structure emerging where it was not designed.</span></li>
+          <li id="ref-jain">Jain, S. and Wallace, B. C. (2019). <cite>Attention is not explanation.</cite> NAACL. <a href="https://arxiv.org/abs/1902.10186">arXiv:1902.10186</a><span class="note">Different Attention weights can yield the same prediction.</span></li>
+          <li id="ref-wiegreffe">Wiegreffe, S. and Pinter, Y. (2019). <cite>Attention is not not explanation.</cite> EMNLP. <a href="https://arxiv.org/abs/1908.04626">arXiv:1908.04626</a><span class="note">A response arguing that Attention can still be informative.</span></li>
+          <li id="ref-ha">Ha, D., Dai, A. and Le, Q. V. (2017). <cite>HyperNetworks.</cite> ICLR. <a href="https://arxiv.org/abs/1609.09106">arXiv:1609.09106</a><span class="note">Networks that generate the weights of other networks.</span></li>
+          <li id="ref-schlag">Schlag, I., Irie, K. and Schmidhuber, J. (2021). <cite>Linear transformers are secretly fast weight programmers.</cite> ICML. <a href="https://arxiv.org/abs/2102.11174">arXiv:2102.11174</a><span class="note">The equivalence between linearized self-Attention and fast weight memory.</span></li>
+          <li id="ref-flash">Dao, T., Fu, D. Y., Ermon, S., et al. (2022). <cite>FlashAttention: Fast and memory-efficient exact attention with IO-awareness.</cite> NeurIPS. <a href="https://arxiv.org/abs/2205.14135">arXiv:2205.14135</a><span class="note">How to compute exact Attention in blocks without storing the full Attention matrix.</span></li>
+          <li id="ref-tay">Tay, Y., Bahri, D., Metzler, D., et al. (2021). <cite>Synthesizer: Rethinking self-attention for transformer models.</cite> ICML. <a href="https://arxiv.org/abs/2005.00743">arXiv:2005.00743</a><span class="note">Attention weights without token-to-token comparison.</span></li>
+          <li id="ref-tolstikhin">Tolstikhin, I., Houlsby, N., Kolesnikov, A., et al. (2021). <cite>MLP-Mixer: An all-MLP architecture for vision.</cite> NeurIPS. <a href="https://arxiv.org/abs/2105.01601">arXiv:2105.01601</a><span class="note">Feed-forward networks mix information across image patches and across channels.</span></li>
+          <li id="ref-liu">Liu, H., Dai, Z., So, D. R. and Le, Q. V. (2021). <cite>Pay attention to MLPs.</cite> NeurIPS. <a href="https://arxiv.org/abs/2105.08050">arXiv:2105.08050</a><span class="note">Gated token mixing in gMLP, with and without a small Attention head.</span></li>
+          <li id="ref-leethorp">Lee-Thorp, J., Ainslie, J., Eckstein, I. and Onta&ntilde;&oacute;n, S. (2022). <cite>FNet: Mixing tokens with Fourier transforms.</cite> NAACL. <a href="https://arxiv.org/abs/2105.03824">arXiv:2105.03824</a><span class="note">A fixed, unlearned token mixer.</span></li>
+          <li id="ref-katharopoulos">Katharopoulos, A., Vyas, A., Pappas, N. and Fleuret, F. (2020). <cite>Transformers are RNNs: Fast autoregressive transformers with linear attention.</cite> ICML. <a href="https://arxiv.org/abs/2006.16236">arXiv:2006.16236</a><span class="note">Linear Attention can update a running summary of keys and values at each step.</span></li>
+          <li id="ref-gu22">Gu, A., Goel, K. and R&eacute;, C. (2022). <cite>Efficiently modeling long sequences with structured state spaces.</cite> ICLR. <a href="https://arxiv.org/abs/2111.00396">arXiv:2111.00396</a><span class="note">S4, a structured state-space model for long sequences.</span></li>
+          <li id="ref-arora">Arora, S., Eyuboglu, S., Timalsina, A., et al. (2024). <cite>Zoology: Measuring and improving recall in efficient language models.</cite> ICLR. <a href="https://arxiv.org/abs/2312.04927">arXiv:2312.04927</a><span class="note">Associative recall explained much of the gap between Attention and the gated convolutions tested.</span></li>
+          <li id="ref-jelassi">Jelassi, S., Brandfonbrener, D., Kakade, S. M. and Malach, E. (2024). <cite>Repeat after me: Transformers are better than state space models at copying.</cite> ICML. <a href="https://arxiv.org/abs/2402.01032">arXiv:2402.01032</a><span class="note">Copying long passages favors Attention.</span></li>
+          <li id="ref-gu23">Gu, A. and Dao, T. (2023). <cite>Mamba: Linear-time sequence modeling with selective state spaces.</cite> <a href="https://arxiv.org/abs/2312.00752">arXiv:2312.00752</a><span class="note">State updates that depend on the input, restoring content-based selection.</span></li>
+          <li id="ref-dao">Dao, T. and Gu, A. (2024). <cite>Transformers are SSMs: Generalized models and efficient algorithms through structured state space duality.</cite> ICML. <a href="https://arxiv.org/abs/2405.21060">arXiv:2405.21060</a><span class="note">How structured matrices connect certain state-space models and variants of Attention.</span></li>
+          <li id="ref-lieber">Lieber, O., Lenz, B., Bata, H., et al. (2024). <cite>Jamba: A hybrid transformer-Mamba language model.</cite> <a href="https://arxiv.org/abs/2403.19887">arXiv:2403.19887</a><span class="note">Interleaves Attention and state-space layers.</span></li>
+          <li id="ref-so">So, D. R., Ma&nacute;ke, W., Liu, H., et al. (2021). <cite>Primer: Searching for efficient transformers for language modeling.</cite> NeurIPS. <a href="https://arxiv.org/abs/2109.08668">arXiv:2109.08668</a><span class="note">An automated search over the transformer recipe.</span></li>
+          <li id="ref-shazeer">Shazeer, N. (2019). <cite>Fast transformer decoding: One write-head is all you need.</cite> <a href="https://arxiv.org/abs/1911.02150">arXiv:1911.02150</a><span class="note">Multi-query Attention: all heads share one set of keys and values.</span></li>
+          <li id="ref-ainslie">Ainslie, J., Lee-Thorp, J., de Jong, M., et al. (2023). <cite>GQA: Training generalized multi-query transformer models from multi-head checkpoints.</cite> EMNLP. <a href="https://arxiv.org/abs/2305.13245">arXiv:2305.13245</a><span class="note">Grouped-query Attention: groups of heads share keys and values.</span></li>
+          <li id="ref-narang">Narang, S., Chung, H. W., Tay, Y., et al. (2021). <cite>Do transformer modifications transfer across implementations and applications?</cite> EMNLP. <a href="https://arxiv.org/abs/2102.11972">arXiv:2102.11972</a><span class="note">Most proposed modifications did not reliably help.</span></li>
+          <li id="ref-sutton">Sutton, R. (2019). <cite>The bitter lesson.</cite> Essay. <a href="http://www.incompleteideas.net/IncIdeas/BitterLesson.html">incompleteideas.net</a><span class="note">General methods that scale tend to beat hand-designed structure.</span></li>
+        </ol>
+      </div>
+    </div>
+  </details>
+</main>
+<footer class="subtle">
+  <a href="#top">Top</a>
+</footer>
+<script>
+const $ = id => document.getElementById(id);
+const all = selector => Array.from(document.querySelectorAll(selector));
+const lessons = all('details');
+// Citations point into the collapsed References section, so open it before the browser follows the link.
+function openReferences(hash) {
+  if (!hash.startsWith('#ref-')) return;
+  const target = $(hash.slice(1));
+  if (target) $('references').open = true;
+  return target;
+}
+document.addEventListener('click', event => {
+  const link = event.target.closest('a[href^="#ref-"]');
+  if (link) openReferences(link.getAttribute('href'));
+});
+addEventListener('load', () => openReferences(location.hash)?.scrollIntoView({ block: 'center' }));
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const number = (x, digits = 3) => String(Number(x.toFixed(digits))).replace('-', '\u2212');
+const percent = x => (100 * x).toFixed(1) + '%';
+const vector = (v, digits = 3, compact = false) =>
+  '[' + v.map(x => number(x, digits)).join(compact ? ',' : ', ') + ']';
+const embeddingRow = id => `<i>E</i>[${id}]`;
+const capital = word => word[0].toUpperCase() + word.slice(1);
+
+// Section 5 reveals the full input row behind the two coordinates on the map.
+const dictionary = {
+  the:     { id: 6,  embedding: [0, 0],   extra: [1, 0] },
+  river:   { id: 12, embedding: [1, 0],   extra: [0, 2] },
+  savings: { id: 23, embedding: [0, 1],   extra: [0, 2] },
+  bank:    { id: 17, embedding: [.5, .5], extra: [2, 1] }
+};
+// Each matrix is stored by column, one column per output coordinate.
+const columns = {
+  q: [[1, 0, 0, 0], [0, 0, 1, -1]],
+  k: [[0, 1, 0, 0], [1, 0, 0, 0]],
+  v: [[0, 0, 1, 0], [0, 0, 0, 1]]
+};
+const dot = (a, b) => a.reduce((sum, x, i) => sum + x * b[i], 0);
+function project(word) {
+  const { id, embedding, extra } = dictionary[word];
+  const x = [...extra, ...embedding];
+  const apply = role => columns[role].map(column => dot(x, column));
+  return { word, id, embedding, x, q: apply('q'), k: apply('k'), v: apply('v') };
+}
+function phrase(clue) {
+  return ['the', clue, 'bank'].map(project);
+}
+function softmax(scores) {
+  const max = Math.max(...scores);
+  const exps = scores.map(x => Math.exp(x - max));
+  const sum = exps.reduce((a, b) => a + b, 0);
+  return exps.map(x => x / sum);
+}
+function mix(messages, weights) {
+  const terms = messages.map((message, j) => message.map(x => x * weights[j]));
+  const result = terms[0].map((_, k) => terms.reduce((sum, v) => sum + v[k], 0));
+  return { terms, result };
+}
+function attend(tokens, receiver, lastVisible = tokens.length - 1) {
+  const dots = tokens.map(t => dot(receiver.q, t.k));
+  const scores = dots.map((d, j) => j <= lastVisible ? d / Math.sqrt(receiver.q.length) : -Infinity);
+  const weights = softmax(scores);
+  return { dots, scores, weights, ...mix(tokens.map(t => t.v), weights) };
+}
+// Section 3: score with the embeddings themselves, before queries, keys and values exist.
+function attendSimple(tokens, receiver) {
+  const dots = tokens.map(t => dot(receiver.embedding, t.embedding));
+  const scores = dots.map(d => d / Math.sqrt(receiver.embedding.length));
+  const weights = softmax(scores);
+  return { dots, scores, weights, ...mix(tokens.map(t => t.embedding), weights) };
+}
+
+let clue = 'river';
+let tokens = phrase(clue);
+let projected = 2;
+let reversed = false;
+let selectedRow = 2;
+let causal = true;
+let step = 0;
+function restart(node) {
+  node.classList.remove('animating');
+  if (reducedMotion.matches) return;
+  void node.offsetWidth;
+  node.classList.add('animating');
+}
+function selectButton(group, index) {
+  Array.from(group.children).forEach((b, i) => b.setAttribute('aria-pressed', String(index === i)));
+}
+$('expand').onclick = () => {
+  const open = !lessons.every(l => l.open);
+  lessons.forEach(l => l.open = open);
+};
+lessons.forEach(lesson => {
+  lesson.ontoggle = () => {
+    $('expand').textContent = lessons.every(l => l.open) ? 'Collapse all' : 'Expand all';
+    if (lesson.open) {
+      lesson.querySelectorAll('.lab').forEach(restart);
+    } else if (lesson.id === 'calculation') stopPlayback();
+  };
+});
+all('.context').forEach(group => {
+  group.innerHTML = document.querySelector('.scene .choice').innerHTML;
+});
+function changeContext(word) {
+  clue = word;
+  tokens = phrase(clue);
+  document.documentElement.dataset.clue = clue;
+  all('.mix-clue').forEach(label => label.textContent = word);
+  all('.clue-vector').forEach(label => label.textContent = vector(dictionary[word].embedding));
+  all('[data-context]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.context === clue)));
+  $('riverScene').style.display = clue === 'savings' ? 'none' : '';
+  $('savingsScene').style.display = clue === 'savings' ? '' : 'none';
+  $('sceneTitle').textContent = clue === 'savings' ?
+    'A savings bank is a financial institution.' : 'A river bank is the land beside the water.';
+  renderLookup();
+  renderMix();
+  const simple = attendSimple(tokens, tokens[2]);
+  renderScoreExample(simple);
+  renderWeightResult(simple);
+  renderStep(simple);
+  renderQKV(simple, attend(tokens, tokens[2]));
+  renderDirection();
+  renderProjections();
+  renderMatrix();
+  renderMaskUse();
+}
+all('[data-context]').forEach(b => b.onclick = () => {
+  if (clue === b.dataset.context) return;
+  stopPlayback();
+  changeContext(b.dataset.context);
+  restart(b.closest('.lab') || b.closest('.scene'));
+});
+
+function renderLookup() {
+  $('contextWord').textContent = `“${clue}”`;
+  $('bankSense').textContent = clue === 'river' ? 'Land beside the water' : 'A financial institution';
+  $('bankEmbedding').textContent = vector(tokens[2].embedding);
+  $('lookup').innerHTML = `<span class="subtle">Token</span><span class="arrow"></span><span class="subtle">ID</span>
+    <span class="arrow"></span><span class="subtle">Lookup</span>
+    <span class="arrow"></span><span class="input-row subtle"><span>X</span>
+      <span class="axes"><span>Water</span><span>Finance</span></span></span>` +
+    tokens.map(({word, id, embedding}, i) => {
+      const cls = i === 1 ? 'clue' : '';
+      return `<span class="word ${cls}" style="--delay:0s">${word}</span>
+        <span class="arrow" style="--delay:.03s">&rarr;</span>
+        <span class="num ${cls}" style="--delay:.06s">${id}</span>
+        <span class="arrow" style="--delay:.09s">&rarr;</span>
+        <span class="math ${cls}" style="--delay:.12s">${embeddingRow(id)}</span>
+        <span class="arrow" style="--delay:.15s">&rarr;</span>
+        <span class="input-row ${cls}" style="--delay:.18s"><span class="math"><i>x</i><sub>${i}</sub> =</span>
+          <span class="vector">${embedding.map(n => `<span>${n}</span>`).join('')}</span></span>`;
+    }).join('');
+}
+
+function renderMap(start, result, amount) {
+  // The SVG origin is the center of the plot. Finance increases upward.
+  const dx = (result[0] - start[0]) * 208;
+  const dy = (start[1] - result[1]) * 208;
+  $('bankMap').style.setProperty('--bank-point', `translate(${dx}px, ${dy}px)`);
+  $('mapDescription').textContent = `Water increases to the right, finance upward. “Bank” starts at ${vector(start)} and ends at ${vector(result)}.`;
+  $('mixMeaning').textContent = amount === 0
+    ? 'At 0%, the dot stays at the center. The neighbor contributes nothing.'
+    : `The dot moves ${amount}% of the way from the center toward “${clue}”.`;
+}
+
+function renderMix() {
+  const { word, embedding: neighbor } = tokens[1];
+  const { id, embedding: start } = tokens[2];
+  const amount = Number($('strength').value);
+  const share = amount / 100;
+  const weights = [share, 1 - share];
+  const { result } = mix([neighbor, start], weights);
+  const second = mix([neighbor, result], weights).result;
+  $('neighborWeight').textContent = number(share);
+  $('bankWeight').textContent = number(1 - share);
+  $('exampleWeight').textContent = number(share);
+  $('exampleShare').textContent = `${amount}%`;
+  $('sender').textContent = word;
+  $('clueLabel').textContent = `“${word}”`;
+  $('senderMessage').textContent = vector(neighbor);
+  $('selfMessage').textContent = vector(start);
+  $('senderShare').textContent = `${amount}%`;
+  $('selfShare').textContent = `${100 - amount}%`;
+  $('mixPercent').textContent = `${amount}%`;
+  $('strength').setAttribute('aria-valuetext', `${amount}% from ${word}, ${100 - amount}% from bank`);
+  $('fromClue').style.strokeWidth = 14 * share;
+  $('fromSelf').style.strokeWidth = 14 * (1 - share);
+  $('manualResult').textContent = vector(result);
+  renderMap(start, result, amount);
+  $('mixArithmetic').innerHTML = ['Water', 'Finance'].map((name, i) =>
+    `<span><b>${name}</b> ${number(share)} &times; ${neighbor[i]} + ${number(1 - share)} &times; ${start[i]} = <strong>${number(result[i])}</strong></span>`
+  ).join('');
+  const recipe = source => `${amount}% “${word}” + ${100 - amount}% ${source}`;
+  const state = (label, pair, source) => `<tr><th scope="row">${label}</th>
+    ${pair.map(n => `<td class="num">${number(n, 5)}</td>`).join('')}
+    <td class="note">${source}</td></tr>`;
+  $('bankStates').innerHTML = state('Start', start, `<span class="math"><i>x</i><sub>2</sub> = ${embeddingRow(id)}</span>`) +
+    state('Layer 1', result, recipe('start')) + state('Layer 2', second, recipe('layer 1'));
+}
+$('strength').oninput = () => {
+  $('mixer').classList.remove('animating');
+  renderMix();
+};
+$('reset').onclick = () => {
+  $('strength').value = $('strength').defaultValue;
+  renderMix();
+  restart($('mixer'));
+};
+
+function renderDirection() {
+  const [sender, receiver] = reversed ? [tokens[2], tokens[1]] : [tokens[1], tokens[2]];
+  const score = dot(receiver.q, sender.k);
+  $('pairSender').textContent = sender.word;
+  $('pairReceiver').textContent = receiver.word;
+  $('pairKey').textContent = vector(sender.k);
+  $('pairQuery').textContent = vector(receiver.q);
+  const products = sender.k.map((k, i) => {
+    const q = receiver.q[i];
+    return `${number(k)} &times; ${q < 0 ? `(${number(q)})` : number(q)}`;
+  });
+  $('pairScore').innerHTML = `Score = ${products.join(' + ')} = <strong class="is-weight">${number(score)}</strong>`;
+  $('pairMessage').textContent = `“${capital(receiver.word)}” scores “${sender.word}” at ${number(score)}, whereas in reverse the score is ${number(dot(sender.q, receiver.k))}. The sender’s value ${vector(sender.v)} carries the message and plays no part in this dot product.`;
+}
+$('reverse').onclick = () => {
+  reversed = !reversed;
+  renderDirection();
+  restart($('direction'));
+};
+all('.math-toggle').forEach(button => {
+  const panel = $(button.getAttribute('aria-controls'));
+  button.onclick = () => {
+    panel.hidden = !panel.hidden;
+    button.setAttribute('aria-expanded', String(!panel.hidden));
+    button.querySelector('span').textContent = panel.hidden ? 'Show' : 'Hide';
+  };
+});
+tokens.forEach((_, i) => {
+  const button = document.createElement('button');
+  button.onclick = () => {
+    projected = i;
+    renderProjections();
+    restart(button.closest('.lab'));
+  };
+  $('projectToken').append(button);
+});
+function renderProjections() {
+  tokens.forEach((t, i) => $('projectToken').children[i].textContent = t.word);
+  selectButton($('projectToken'), projected);
+  const token = tokens[projected];
+  const [a, b, w, f] = token.x;
+  $('inputX').innerHTML = `<b>“${token.word}”</b> <span class="math"><i>x</i><sub>${projected}</sub> = ${embeddingRow(token.id)}</span>
+    <div class="coordinates math">${token.x.map((n, i) => `<span><i>${'abwf'[i]}</i> = ${n}</span>`).join('')}</div>`;
+  $('qRule').innerHTML = `<span><i>a</i> = ${a}</span><span><i>w</i> &minus; <i>f</i> = ${w} &minus; ${f} = ${number(token.q[1])}</span>`;
+  $('kRule').innerHTML = `<span><i>b</i> = ${b}</span><span><i>a</i> = ${a}</span>`;
+  $('vRule').innerHTML = `<span><i>w</i> = ${w}</span><span><i>f</i> = ${f}</span>`;
+  for (const role of Object.keys(columns)) $(role).textContent = vector(token[role]);
+  $('projectionNote').innerHTML = [
+    '“The” offers no clue (<span class="math"><i>b</i> = 0</span>), so “bank” gives it a score of 0. Its value <span class="vector">[0, 0]</span> contributes zero to both coordinates, but it still gets a share of the weight.',
+    `“${capital(clue)}” offers a strong clue (<span class="math"><i>b</i> = 2</span>), so its key gives a high score with the query of “bank”. Its value, <span class="vector">${vector(token.v)}</span>, carries its meaning: ${direction()}.`,
+    '“Bank” needs a lot of context (<span class="math"><i>a</i> = 2</span>), so the first number of its query is large. Its water and finance numbers are equal, so the second is 0.'
+  ][projected];
+  renderWeights();
+}
+function renderWeights() {
+  const role = document.querySelector('#matrixChoice [aria-pressed="true"]').dataset.role;
+  const token = tokens[projected];
+  const matrix = columns[role].map(column => `<span>${column.map(w =>
+    w ? `<b>${number(w)}</b>` : '<span class="zero">0</span>').join('')}</span>`).join('');
+  const products = columns[role].map((column, j) => {
+    const terms = column.map((w, i) =>
+      `<span class="${w ? '' : 'zero'}">${token.x[i]}&times;${w < 0 ? `(${number(w)})` : w}</span>`);
+    return `<div><i>${role}</i><sub>${projected}</sub>[${j}] = ${terms.join(' + ')} = <strong>${number(token[role][j])}</strong></div>`;
+  }).join('');
+  $('multiplication').dataset.role = role;
+  all('#ruleRows .breakdown').forEach(row => row.classList.toggle('active', row.dataset.role === role));
+  $('multiplication').innerHTML = `<div class="group math">
+    <span class="nowrap"><i>${role}</i><sub>${projected}</sub> = <i>x</i><sub>${projected}</sub> <i>W</i><sub>${role.toUpperCase()}</sub> = </span>
+    <span class="vector">${vector(token.x)}</span>
+    <div class="weights-grid num">${matrix}</div>
+    <span class="nowrap">= <strong class="vector">${vector(token[role])}</strong></span>
+    </div><div class="products math">${products}</div>`;
+}
+all('#matrixChoice button').forEach((button, i) => button.onclick = () => {
+  selectButton($('matrixChoice'), i);
+  renderWeights();
+});
+all('#ruleRows .breakdown').forEach((row, i) => row.onclick = () => $('matrixChoice').children[i].click());
+
+function renderScoreExample({ dots, scores }) {
+  const [, sender, receiver] = tokens;
+  $('scoreInputs').innerHTML = tokens.map((token, i) => {
+    const factor = token === sender ? 1 : token === receiver ? 0 : null;
+    return `<tr><th scope="row">${token.word}</th>
+      <td class="row-name math"><i>x</i><sub>${i}</sub><span class="eq"> =</span></td>
+      ${token.x.map((n, k) => `<td class="num${k === factor ? ` factor${token === sender ? ' from-sender' : ''}` : ''}">${n}</td>`).join('')}</tr>`;
+  }).join('');
+  $('scoreNumbers').innerHTML = `<i>r</i><sub>2,1</sub> = <i>x</i><sub>2</sub> &middot; <i>x</i><sub>1</sub> = ${vector(receiver.embedding)}   &middot; ${vector(sender.embedding)}
+    = ${receiver.embedding.map((x, k) => `${number(x)} &times; ${sender.embedding[k]}`).join(' + ')} = <strong class="is-weight">${number(dots[1])}</strong>`;
+  $('rawScores').textContent = vector(dots);
+  $('scaledScores').textContent = vector(scores, 4);
+}
+const direction = () => clue === 'savings' ? 'finance' : 'water';
+function renderWeightResult({ weights, scores, result }) {
+  const exponentials = scores.map(Math.exp);
+  const expSum = exponentials.reduce((sum, x) => sum + x, 0);
+  $('softmaxExample').innerHTML = `In our example, the three results are approximately <span class="vector">${vector(exponentials)}</span>, with a total of about ${number(expSum)}.
+    So “${clue}” gets <span class="math">${number(exponentials[1])} / ${number(expSum)} &asymp; ${percent(weights[1])}</span>,
+    “bank” gets the same, and “the” gets <span class="math">1 / ${number(expSum)} &asymp; ${percent(weights[0])}</span>.`;
+  $('mixExample').innerHTML = `With these weights:<br><span class="math wrap"><span><i>z</i><sub>2</sub> &asymp; ${tokens.map(({embedding}, j) =>
+    `${number(weights[j], 2)} &times; ${vector(embedding)}`).join('</span> <span>+ ')}</span> <span>&asymp; <strong class="accent">${vector(result)}</strong></span></span>.
+    So “bank” moves from <span class="vector">[0.5, 0.5]</span> toward ${direction()}.`;
+  $('weightSummary').innerHTML = `“Bank” takes ${percent(weights[0])} from “the”, ${percent(weights[1])} from “${clue}”
+    and ${percent(weights[2])} from itself. Mixing their embeddings gives <span class="vector">${vector(result)}</span>,
+    which is closer to ${direction()} than the starting point <span class="vector">[0.5, 0.5]</span>.`;
+}
+function renderQKV(simple, { dots, weights, result }) {
+  $('qkvRows').innerHTML = tokens.map(({word, k, v}, j) =>
+    `<tr${j === 1 ? ' class="clue"' : ''}><th scope="row" class="word">${word}</th>
+    <td class="num">${vector(k)}</td><td class="num">${vector(v)}</td>
+    <td class="num">${number(dots[j])}</td><td class="num">${percent(weights[j])}</td></tr>`).join('');
+  $('qkvSummary').innerHTML = `Compared with section 3, the weight of “${clue}” rises from ${percent(simple.weights[1])} to ${percent(weights[1])},
+    and “the” drops from ${percent(simple.weights[0])} to ${percent(weights[0])}. Since the values are still the map coordinates,
+    “bank” now moves much further toward ${direction()}: to <span class="vector">${vector(result)}</span> instead of <span class="vector">${vector(simple.result)}</span>.`;
+  renderQKVMap(simple.result, weights, result);
+}
+// Map coordinates: water runs right and finance up from the origin at (-104, 104), one unit = 208 px.
+const toMap = ([w, f]) => [-104 + w * 208, 104 - f * 208];
+function arrowTo(point, gap) {
+  const [x, y] = toMap(point);
+  const length = Math.hypot(x + 104, y - 104);
+  const tip = length ? Math.max(length - gap, 0) / length : 0;
+  return `M-104 104L${(-104 + (x + 104) * tip).toFixed(1)} ${(104 + (y - 104) * tip).toFixed(1)}`;
+}
+let qkvMove = null;
+let qkvFrame = 0;
+let qkvPlayed = false;
+function drawQKVBank(point) {
+  const [x, y] = toMap(point);
+  $('qkvBankArrow').setAttribute('d', arrowTo(point, 9));
+  $('qkvBankPoint').setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})`);
+}
+function renderQKVMap(before, weights, after) {
+  cancelAnimationFrame(qkvFrame);
+  qkvMove = [before, after];
+  const [x, y] = toMap(before);
+  $('qkvOldArrow').setAttribute('d', arrowTo(before, 7));
+  $('qkvOldPoint').setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})`);
+  // Keep the label clear of the arrows and of “Start”: above the point for water, below right for finance.
+  const label = $('qkvOldPoint').querySelector('text');
+  const beside = clue === 'savings';
+  label.setAttribute('x', beside ? 6 : 0);
+  label.setAttribute('y', beside ? 34 : -13);
+  label.style.textAnchor = beside ? 'start' : 'middle';
+  drawQKVBank(after);
+  const clueAngle = clue === 'savings' ? Math.PI / 2 : 0;
+  const degrees = p => Math.round(Math.abs(Math.atan2(p[1], p[0]) - clueAngle) * 180 / Math.PI);
+  $('qkvArithmetic').innerHTML = ['Water', 'Finance'].map((name, k) =>
+    `<span><b>${name}</b> ${tokens.map(({v}, j) => `${number(weights[j], 2)} &times; ${v[k]}`).join(' + ')} &asymp; <strong>${number(after[k])}</strong></span>`).join('');
+  $('qkvMeaning').innerHTML = `The arrow of “bank” is now ${degrees(after)}° from the arrow of “${clue}”, compared with ${degrees(before)}° in section 3 (dashed).`;
+  $('qkvMapDescription').textContent = `Water increases to the right, finance upward. In section 3, “bank” ended at ${vector(before)}. With queries, keys and values, it ends at ${vector(after)}, much closer to “${clue}”.`;
+}
+function playQKVMap() {
+  if (!qkvMove || reducedMotion.matches) return;
+  cancelAnimationFrame(qkvFrame);
+  const [from, to] = qkvMove;
+  const begin = performance.now() + 250;
+  drawQKVBank(from);
+  const tick = now => {
+    const t = Math.min(Math.max((now - begin) / 700, 0), 1);
+    const eased = 1 - (1 - t) ** 3;
+    drawQKVBank(from.map((x, k) => x + (to[k] - x) * eased));
+    if (t < 1) qkvFrame = requestAnimationFrame(tick);
+  };
+  qkvFrame = requestAnimationFrame(tick);
+}
+$('qkvReplay').onclick = playQKVMap;
+// Play the move once each time the section is opened, when the map first scrolls into view.
+new IntersectionObserver(entries => entries.forEach(entry => {
+  if (entry.isIntersecting && !qkvPlayed) { qkvPlayed = true; playQKVMap(); }
+}), { threshold: 0.6 }).observe($('qkvMap'));
+$('roles').addEventListener('toggle', () => { if (!$('roles').open) qkvPlayed = false; });
+const stepButtons = all('.steps button');
+const lastStep = stepButtons.length - 1;
+const sub2j = '<msub><mi>A</mi><mrow><mn>2</mn><mo>,</mo><mi>j</mi></mrow></msub>';
+const equations = [
+  '<msub><mi>r</mi><mrow><mn>2</mn><mo>,</mo><mi>j</mi></mrow></msub><mo>=</mo><msub><mi>x</mi><mn>2</mn></msub><mo>&middot;</mo><msub><mi>x</mi><mi>j</mi></msub>',
+  '<msub><mi>s</mi><mi>j</mi></msub><mo>=</mo><mfrac><msub><mi>r</mi><mrow><mn>2</mn><mo>,</mo><mi>j</mi></mrow></msub><msqrt><mn>2</mn></msqrt></mfrac>',
+  sub2j + '<mo>=</mo><mfrac><msup><mi>e</mi><msub><mi>s</mi><mi>j</mi></msub></msup><mrow><msup><mi>e</mi><msub><mi>s</mi><mn>0</mn></msub></msup><mo>+</mo><msup><mi>e</mi><msub><mi>s</mi><mn>1</mn></msub></msup><mo>+</mo><msup><mi>e</mi><msub><mi>s</mi><mn>2</mn></msub></msup></mrow></mfrac>',
+  '<msub><mi>z</mi><mn>2</mn></msub><mo>=</mo><munder><mo>&sum;</mo><mi>j</mi></munder>' + sub2j + '<mo>&times;</mo><msub><mi>x</mi><mi>j</mi></msub>'
+];
+const explanations = [
+  'Compare the embedding vector of “bank”, <span class="vector">[0.5, 0.5]</span>, with each sender’s vector. Multiply matching coordinates, then add.',
+  'Divide each score by &radic;2, because each vector has two coordinates.',
+  'Raise <i>e</i> to each scaled score, then divide each result by the sum of all three. This gives the Attention weights <i>A</i><sub>2,<i>j</i></sub>.',
+  'Multiply each sender’s vector by its weight, then add the three results. Watch the dot on the map.'
+];
+// Every variant is rendered in the same grid cell and only the shown one is visible,
+// so the player keeps the height of its tallest step and nothing below it jumps.
+function stack(element, layers, shown = step) {
+  element.innerHTML = layers.join('');
+  Array.from(element.children).forEach((layer, i) => {
+    if (i !== shown) layer.setAttribute('aria-hidden', 'true');
+  });
+}
+function renderStep({ dots, scores, weights, terms, result } = attendSimple(tokens, tokens[2])) {
+  stepButtons.forEach((button, i) => {
+    if (i === step) button.setAttribute('aria-current', 'step');
+    else button.removeAttribute('aria-current');
+  });
+  const exponentials = scores.map(Math.exp);
+  const expSum = exponentials.reduce((sum, x) => sum + x, 0);
+  const start = tokens[2].embedding;
+  stack(document.querySelector('.explain'), explanations.map(text => `<span>${text}</span>`));
+  stack($('equation'), equations.map(equation => `<math display="block">${equation}</math>`));
+  stack($('work'), stepButtons.map((_, s) => `<div class="triplet">${tokens.map(({word, embedding}, i) => {
+    let body;
+    if (s === 0) {
+      body = `<span class="note"><span class="math"><i>x</i><sub>${i}</sub> = <span class="vector">${vector(embedding)}</span></span></span>
+        <span class="num">${start.map((x, k) => `${number(x)}&times;${embedding[k]}`).join(' + ')}</span>
+        <b class="value num">${number(dots[i])}</b>`;
+    } else if (s === 1) {
+      body = `<span class="note">Raw: ${number(dots[i])}</span>
+        <span class="num">${number(dots[i])} / &radic;2</span>
+        <b class="value num">${number(scores[i], 4)}</b>`;
+    } else if (s === 2) {
+      body = `<span class="math"><i>e</i><sup>${number(scores[i], 4)}</sup></span>
+        <span class="num">${number(exponentials[i])}</span>
+        <b class="value num">${percent(weights[i])}</b>
+        <span class="bar"><i style="--share:${weights[i]}"></i></span>`;
+    } else {
+      body = `<span class="note">${percent(weights[i])} &times;</span>
+        <span class="num">${vector(embedding, 2, true)}</span>
+        <b class="value num message">${vector(terms[i], 3, true)}</b>`;
+    }
+    return `<div><span class="word${i === 1 ? ' is-sender' : ''}">${word}</span>${body}</div>`;
+  }).join('')}</div>`));
+  stack($('total'), [
+    `Sender “${clue}” and “bank” itself tie for the highest score, <strong class="is-weight">${number(dots[1])}</strong>. “The” scores ${number(dots[0])}.`,
+    `For “${clue}”: <span class="math"><i>s</i><sub>1</sub> = ${number(dots[1])} / &radic;2 &asymp; <strong class="is-weight">${number(scores[1], 4)}</strong></span>.`,
+    `Total: ${exponentials.map(x => number(x)).join(' + ')} &asymp; ${number(expSum)}.
+     For “${clue}”: <span class="math"><i>A</i><sub>2,1</sub> &asymp; ${number(exponentials[1])} / ${number(expSum)} &asymp; <strong class="is-weight">${percent(weights[1])}</strong></span>.`,
+    `Add the three results: <span class="math"><i>z</i><sub>2</sub> &asymp; <strong class="is-receiver vector">${vector(result)}</strong></span>.`
+  ].map(text => `<div class="note">${text}</div>`));
+  stack($('try'), [
+    '',
+    'Scaling shrinks the gaps without changing the order.',
+    '“The” still gets a share, because <i>e</i><sup>0</sup> = 1. The three weights add up to 100%.',
+    `“Bank” gives itself just as much weight as it gives “${clue}”. Sections 4 and 5 show how to break the tie.`
+  ].map(text => `<span>${text}</span>`));
+  renderAttentionMap(start, result, weights, step === lastStep);
+  updatePlayLabel();
+}
+let liningPoint = null;
+let liningFrame = 0;
+function liningAngle(point) {
+  const bank = Math.atan2(point[1], point[0]);
+  const clue = document.documentElement.dataset.clue === 'savings' ? Math.PI / 2 : 0;
+  return Math.round(Math.abs(bank - clue) * 180 / Math.PI);
+}
+function drawLiningArrows(point) {
+  const ox = -104, oy = 104, scale = 208;
+  const length = Math.hypot(point[0], point[1]) * scale;
+  const tip = Math.max(length - 9, 0) / length;
+  const bank = Math.atan2(point[1], point[0]);
+  const clue = document.documentElement.dataset.clue === 'savings' ? Math.PI / 2 : 0;
+  const [from, to] = [Math.min(bank, clue), Math.max(bank, clue)];
+  const at = (angle, r) => `${(ox + r * Math.cos(angle)).toFixed(1)} ${(oy - r * Math.sin(angle)).toFixed(1)}`;
+  $('attnBankArrow').setAttribute('d', `M${ox} ${oy}L${(ox + point[0] * scale * tip).toFixed(1)} ${(oy - point[1] * scale * tip).toFixed(1)}`);
+  $('attnAngle').setAttribute('d', `M${at(from, 30)}A30 30 0 0 0 ${at(to, 30)}`);
+  const spread = to - from;
+  const offset = spread / 2 + Math.max(0, 1.7 * (35 * Math.PI / 180 - spread));
+  const [x, y] = at(bank > clue ? clue + offset : clue - offset, 46).split(' ');
+  const label = $('attnAngleLabel');
+  label.setAttribute('x', x);
+  label.setAttribute('y', y);
+  label.textContent = `${liningAngle(point)}°`;
+}
+function moveLiningArrows(target) {
+  cancelAnimationFrame(liningFrame);
+  const from = liningPoint;
+  liningPoint = target;
+  if (!from || reducedMotion.matches) return drawLiningArrows(target);
+  const begin = performance.now();
+  const tick = now => {
+    const t = Math.min((now - begin) / 400, 1);
+    const eased = 1 - (1 - t) ** 3;
+    drawLiningArrows(from.map((v, k) => v + (target[k] - v) * eased));
+    if (t < 1) liningFrame = requestAnimationFrame(tick);
+  };
+  liningFrame = requestAnimationFrame(tick);
+}
+function renderAttentionMap(start, result, weights, moved) {
+  const point = moved ? result : start;
+  const dx = (point[0] - start[0]) * 208;
+  const dy = (start[1] - point[1]) * 208;
+  $('attnMap').style.setProperty('--bank-point', `translate(${dx}px, ${dy}px)`);
+  moveLiningArrows(point);
+  $('attnDescription').textContent = `Water increases to the right, finance upward. “Bank” is at ${vector(point)}, and its arrow is ${liningAngle(point)}° from the arrow of “${document.documentElement.dataset.clue}”.`;
+  const shown = moved ? 1 : 0;
+  stack($('attnArithmetic'), [
+    `<span><span><b>Start</b> <i>x</i><sub>2</sub> = <strong>${vector(start)}</strong></span></span>`,
+    `<span>${['Water', 'Finance'].map((name, k) =>
+      `<span><b>${name}</b> ${tokens.map(({embedding}, j) => `${number(weights[j], 2)} &times; ${embedding[k]}`).join(' + ')} &asymp; <strong>${number(result[k])}</strong></span>`
+    ).join('')}</span>`
+  ], shown);
+  stack($('attnMeaning'), [
+    '<span>“Bank” is still at its starting point. It moves at step 4, once the weights are known.</span>',
+    `<span>“Bank” moved toward ${direction()}. Its coordinates now add up to about ${number(result[0] + result[1])}, not 1. Why? “The” takes ${percent(weights[0])} of the weight but contributes <span class="vector">[0, 0]</span>. The weights must add up to 1, not the coordinates.</span>`
+  ], shown);
+}
+let timer = null;
+let paused = false;
+let remaining = 0;
+let deadline = 0;
+function updatePlayLabel() {
+  const active = timer !== null;
+  const label = active ? 'Pause' : paused ? 'Resume' : step === lastStep ? 'Replay' : 'Play steps';
+  $('play').innerHTML = `<svg class="icon" aria-hidden="true"><use href="#${active ? 'pauseIcon' : 'playIcon'}"/></svg>${label}`;
+}
+function stopPlayback() {
+  clearTimeout(timer);
+  timer = null;
+  paused = false;
+  $('player').classList.remove('paused');
+  updatePlayLabel();
+}
+function schedule(delay) {
+  deadline = performance.now() + delay;
+  timer = setTimeout(() => {
+    if (step === lastStep) return stopPlayback();
+    step++;
+    renderStep();
+    schedule(step === lastStep ? 1800 : 4500);
+  }, delay);
+  updatePlayLabel();
+}
+function pausePlayback() {
+  remaining = Math.max(0, deadline - performance.now());
+  clearTimeout(timer);
+  timer = null;
+  paused = true;
+  $('player').classList.add('paused');
+  updatePlayLabel();
+}
+$('play').onclick = () => {
+  if (timer !== null) return pausePlayback();
+  if (paused) {
+    paused = false;
+    $('player').classList.remove('paused');
+    schedule(remaining);
+  } else {
+    if (step === lastStep) step = 0;
+    renderStep();
+    schedule(4000);
+  }
+};
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && timer !== null) pausePlayback();
+});
+stepButtons.forEach((button, i) => button.onclick = () => {
+  stopPlayback();
+  step = i;
+  renderStep();
+});
+function renderMatrix(reveal = false) {
+  const focus = $('heat').contains(document.activeElement);
+  $('heat').classList.toggle('unmask', reveal);
+  const rows = tokens.map((t, i) => attend(tokens, t, causal ? i : tokens.length - 1));
+  $('heat').innerHTML = '<span class="subtle">Sender &rarr;</span>' +
+    tokens.map(t => `<span class="word">${t.word}</span>`).join('') +
+    rows.map(({weights}, i) =>
+      `<button aria-label="Receiver: ${tokens[i].word}" aria-pressed="${selectedRow === i}">${tokens[i].word}</button>` +
+      weights.map((w, j) => {
+        const hidden = causal && j > i;
+        const label = hidden ? 'blocked' : percent(w);
+        return `<span class="cell ${selectedRow === i ? 'selected' : ''} ${hidden ? 'masked' : ''} ${j > i ? 'future' : ''}"
+          style="--amount:${w * .35}" aria-label="${tokens[i].word} reads ${tokens[j].word}: ${label}">${label}</span>`;
+      }).join('')
+    ).join('');
+  const buttons = all('#heat button');
+  buttons.forEach((button, i) => button.onclick = () => {
+    selectedRow = i;
+    renderMatrix();
+  });
+  if (focus) buttons[selectedRow].focus({ preventScroll: true });
+  const { result } = rows[selectedRow];
+  const shares = tokens.flatMap(({word}, j) => causal && j > selectedRow ? [] :
+    [`${percent(rows[selectedRow].weights[j])} from ${j === selectedRow ? 'itself' : `“${word}”`}`]);
+  const last = shares.pop();
+  $('readRow').innerHTML = `<strong>“${capital(tokens[selectedRow].word)}”</strong> takes ${shares.length ? `${shares.join(', ')} and ${last}` : last}.
+    Its output is <span class="vector">${vector(result)}</span>.`;
+}
+all('#mask button').forEach((b, i) => b.onclick = () => {
+  causal = i === 0;
+  selectButton($('mask'), i);
+  renderMatrix(!causal);
+});
+
+// Illustrate visibility for a fixed continuation, not predictions from the toy head.
+let useTraining = true;
+let useStep = 0;
+function renderMaskUse(fresh = -1) {
+  const words = tokens.map(t => t.word);
+  const shown = useTraining ? 3 : useStep + 1;
+  const next = i => i + 1 < words.length ? `<b>“${words[i + 1]}”</b>` : 'not shown';
+  const empty = '<span class="cell" aria-hidden="true"></span>';
+  let html = '<span class="subtle">Sender &rarr;</span>' +
+    words.map((w, j) => `<span class="word">${j < shown ? w : ''}</span>`).join('') +
+    `<span class="subtle target">${useTraining ? 'Target' : 'Example next word'}</span>`;
+  words.forEach((w, i) => {
+    if (i >= shown) { html += '<span></span>' + empty.repeat(4); return; }
+    const kept = !useTraining && i < useStep;
+    const cls = `${kept ? 'kept' : ''} ${i === fresh ? 'new' : ''}`;
+    html += `<span class="word ${cls}">${w}</span>` + words.map((s, j) => {
+      if (j >= shown) return empty;
+      const kind = j <= i ? 'reads' : useTraining && j === i + 1 ? 'blocked answer' : 'blocked';
+      const label = j <= i ? 'reads' : !useTraining ? 'not read' : j === i + 1 ? 'answer' : 'blocked';
+      return `<span class="cell ${kind} ${cls}" aria-label="${w} ${j <= i ? 'reads' : 'cannot read'} ${s}">${label}</span>`;
+    }).join('') +
+    `<span class="target ${cls}">${kept ? 'already added' : next(i)}</span>`;
+  });
+  $('useGrid').innerHTML = html;
+  $('useCaption').innerHTML = useTraining ?
+    `The target at each position is the next word in the training text. The model must predict “${words[1]}” from “the” without seeing “${words[1]}”. The cells marked “answer” are blocked too. Otherwise the model could simply copy the target.` : [
+    `The prompt is just “the”. Many words could come next. We’ll follow one possible continuation, “${words[1]} ${words[2]}”. The right column shows our example, not a prediction by the toy Attention head.`,
+    `The new word “${words[1]}” can read “the” and itself. The model can reuse the key and value for “the” stored in each layer’s <dfn>KV cache</dfn>. It doesn’t need to recompute the first row.`,
+    `“${capital(words[2])}” can read all three words. Compare this with training: the same cells are readable. With one new token at a time, only earlier tokens and the current token are available, so the new row has no future tokens to block.`
+  ][useStep];
+  $('useNext').hidden = useTraining;
+  $('useNext').textContent = useStep < 2 ? `Add “${words[useStep + 1]}”` : 'Start again';
+}
+all('#useMode button').forEach((b, i) => b.onclick = () => {
+  useTraining = i === 0;
+  useStep = 0;
+  selectButton($('useMode'), i);
+  renderMaskUse(useTraining ? -1 : 0);
+});
+$('useNext').onclick = () => {
+  useStep = useStep < 2 ? useStep + 1 : 0;
+  renderMaskUse(useStep);
+};
+
+changeContext(clue);
+
+/* Mixing-matrix thumbnails in sections 7 and 9. Each pattern returns a weight for receiver i and
+   sender j (null when masked); s is the current "phrase", so patterns that use it change with the input. */
+const hash = (a, b, c) => { const r = Math.sin(a * 12.9898 + b * 78.233 + c * 37.719) * 43758.5453; return r - Math.floor(r); };
+const miniPatterns = {
+  causal: (i, j) => j > i ? null : hash(i, j, 5) ** 2 + (i === j ? .3 : 0),
+  full: (i, j) => hash(i, j, 5) ** 2 + (i === j ? .3 : 0),
+  attention: (i, j, s) => hash(i, j, s) ** 3 + (i === j ? .15 : 0),
+  synth: (i, j, s) => hash(i * 7 + 3, j, s) ** 2,
+  mixer: (i, j) => hash(i, j, 99) ** 2 + (i === j ? .4 : 0),
+  fourier: (i, j) => Math.abs(Math.cos(2 * Math.PI * i * j / 5)),
+  linear: (i, j, s) => j > i ? null : .45 + .55 * hash(i, j, s),
+  ssm: (i, j, s) => j > i ? null : (.3 + .45 * hash(i, 0, s)) ** (i - j)
+};
+const minis = all('.mini');
+minis.forEach(m => {
+  m.setAttribute('aria-hidden', 'true');
+  m.innerHTML = '<span></span>'.repeat(25);
+});
+function drawMinis(s) {
+  minis.forEach(m => {
+    const pattern = miniPatterns[m.dataset.pattern];
+    const cells = m.children;
+    for (let i = 0; i < 5; i++) {
+      const row = [0, 1, 2, 3, 4].map(j => pattern(i, j, s));
+      const top = Math.max(...row.filter(v => v !== null));
+      row.forEach((v, j) => {
+        const cell = cells[i * 5 + j];
+        cell.classList.toggle('masked', v === null);
+        cell.style.setProperty('--a', v === null ? 0 : (.08 + .92 * v / top).toFixed(2));
+      });
+    }
+  });
+}
+let miniPhrase = 1;
+drawMinis(miniPhrase);
+setInterval(() => {
+  if (reducedMotion.matches || document.hidden || !$('discussion').open) return;
+  drawMinis(++miniPhrase);
+}, 2400);
+</script>
+</body>
+</html>
