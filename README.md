@@ -1,2 +1,2 @@
-# github-pages-site
-A public site hosted with GitHub Pages
+# AC_Tutorials_Attention
+My tutorial on Attention mechanisms hosted publicly with GitHub Pages
