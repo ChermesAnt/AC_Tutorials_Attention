@@ -780,6 +780,17 @@ th .cite, footer .cite { font-size: 1em; }
   </div>
   <noscript>Enable JavaScript to run the examples and animations. All calculations run locally.</noscript>
 
+  <details id="introduction">
+    <summary><span class="index">00</span><span class="topic">Introduction</span><span class="subtle">Where should we start?</span></summary>
+    <div class="lesson reading">
+      <div class="prose">
+        <p class="big-idea">Explanations of attention in transformers often start with a database lookup and jump straight to queries, keys and values. It’s a useful analogy, but is it the simplest place to start?</p>
+        <p>Let’s start with a question that comes up across machine learning. Whether a model is processing text, images or speech, some parts of the input are more useful than others for a given prediction. How can a neural network learn which parts matter, especially when the answer changes with the context?</p>
+        <p>We’ll build up one answer step by step, starting with a familiar idea: a weighted average. We’ll see how attention combines information, how it assigns weights that change with the input and what the model learns during training. Along the way, we’ll discover why we need three distinct roles and what queries, keys and values do.</p>
+      </div>
+    </div>
+  </details>
+
   <details id="tokens">
     <summary><span class="index">01</span><span class="topic">Why the need for context</span><span class="subtle">Tokens, embeddings and meaning</span></summary>
     <div class="lesson">
