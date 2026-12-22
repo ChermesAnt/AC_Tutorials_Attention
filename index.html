@@ -162,8 +162,8 @@ summary::after {
   content: "+"; font: 300 28px/1 "Segoe UI", sans-serif;
   color: var(--cp-text-muted); text-align: center;
 }
-details[open] summary::after { content: "\2212"; }
-summary:hover .topic, details[open] .topic, summary:hover::after { color: var(--cp-accent); }
+details[open] > summary::after { content: "\2212"; }
+summary:hover .topic, details[open] > summary .topic, summary:hover::after { color: var(--cp-accent); }
 .index { font-family: Consolas, "Courier New", Courier, monospace; font-variant-numeric: tabular-nums; }
 .index { color: var(--cp-accent); font-size: 16px; }
 .topic { font-size: clamp(20px, 2.2vw, 25px); line-height: 1.25; letter-spacing: -.025em; font-weight: 620; }
@@ -649,6 +649,11 @@ th .cite, footer .cite { font-size: 1em; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+.attention-aside > summary { grid-template-columns: minmax(0, 1fr) 24px; gap: 12px; padding-block: 12px; }
+.attention-aside > summary::after { grid-column: 2; grid-row: 1; }
+.attention-aside > summary .topic { font-size: 19px; }
+.attention-aside > .prose { padding-block: 8px 20px; }
+.attention-aside .formula { overflow-x: auto; justify-content: safe center; }
 </style>
 </head>
 <body>
@@ -1091,7 +1096,64 @@ th .cite, footer .cite { font-size: 1em; }
           <li><strong><em>Carry the content each sender delivers.</em></strong> Once the weights are set, the receiver blends the messages into its new vector. “River” and “savings” are equally good clues, but they send different messages: <span class="vector">[1, 0]</span> for water and <span class="vector">[0, 1]</span> for finance.</li>
         </ol>
         <p>The fix is to give each job its own vector. A <dfn><strong>query</strong></dfn> describes the context a word needs (point 1 above), a <dfn><strong>key</strong></dfn> describes the context it can offer (point 2), and a <dfn><strong>value</strong></dfn> carries the message it delivers (point 3). Lining up the receiver’s query with each sender’s key then measures need against offer, while the values carry the messages. Section 5 builds exactly these three vectors.</p>
-        <p><strong>An aside: Attention is not correlation.</strong> An Attention weight is directional: it says how much of one sender’s message goes into one receiver’s update. A <dfn>Pearson correlation</dfn> is not: it measures the linear association between two variables, and swapping them leaves it unchanged. Our example shows the difference. The raw scores are symmetric, <span class="math"><i>x</i><sub><i>i</i></sub> &middot; <i>x</i><sub><i>j</i></sub> = <i>x</i><sub><i>j</i></sub> &middot; <i>x</i><sub><i>i</i></sub></span>, so “river” and “bank” score each other at 0.5. Yet “bank” gives “river” 37%, while “river” gives “bank” about 32%, because softmax divides each row by its own total. With the separate query and key vectors of section 5, even the scores stop being symmetric.</p>
+        <details class="attention-aside" id="attention-correlation">
+          <summary><span class="topic">An aside: Attention vs correlation</span></summary>
+          <div class="prose">
+            <p><strong>Start with the same two input vectors.</strong> Let <i>x</i><sub><i>i</i></sub> be the vector for receiver <i>i</i> and <i>x</i><sub><i>j</i></sub> the vector for sender <i>j</i>. We can feed this same pair into two different calculations. Pearson correlation takes a dot product after centering and length-normalizing the inputs. Attention first projects the inputs into queries, keys and values, then uses a query-key dot product to help decide how much of the sender’s message to mix into the receiver’s update.</p>
+            <p><strong>Pearson correlation: compare the inputs after centering and normalization.</strong> Subtract each input vector’s own coordinate mean: <span class="math"><i>x</i><sub><i>i</i></sub><sup>c</sup> = <i>x</i><sub><i>i</i></sub> &minus; <i>x&#772;</i><sub><i>i</i></sub><b>1</b></span> and <span class="math"><i>x</i><sub><i>j</i></sub><sup>c</sup> = <i>x</i><sub><i>j</i></sub> &minus; <i>x&#772;</i><sub><i>j</i></sub><b>1</b></span>. Here <b>1</b> is a vector of ones, so the same mean is subtracted from every coordinate. Treating corresponding coordinates as paired observations gives their <dfn>Pearson correlation</dfn>:</p>
+            <div class="formula">
+              <math display="block" aria-label="Correlation of input x i and input x j equals the dot product of their centered vectors divided by the product of their lengths">
+                <mi>Corr</mi><mo>(</mo><msub><mi>x</mi><mi>i</mi></msub><mo>,</mo><msub><mi>x</mi><mi>j</mi></msub><mo>)</mo><mo>=</mo>
+                <mfrac>
+                  <mrow><msubsup><mi>x</mi><mi>i</mi><mi mathvariant="normal">c</mi></msubsup><mo>&middot;</mo><msubsup><mi>x</mi><mi>j</mi><mi mathvariant="normal">c</mi></msubsup></mrow>
+                  <mrow><mo>&Vert;</mo><msubsup><mi>x</mi><mi>i</mi><mi mathvariant="normal">c</mi></msubsup><mo>&Vert;</mo><mo>&Vert;</mo><msubsup><mi>x</mi><mi>j</mi><mi mathvariant="normal">c</mi></msubsup><mo>&Vert;</mo></mrow>
+                </mfrac>
+              </math>
+            </div>
+            <p>The denominator is the product of the centered vectors’ lengths, so this is also the dot product after making both centered vectors unit length. The result lies between &minus;1 and 1. Swapping <i>x</i><sub><i>i</i></sub> and <i>x</i><sub><i>j</i></sub> changes neither the dot product nor that denominator: the correlation is symmetric. If either input has identical coordinates throughout, its centered vector has length zero and the correlation is undefined.</p>
+            <p><strong>Attention: project the same inputs before taking the dot product.</strong> Keep <i>x</i><sub><i>i</i></sub> and <i>x</i><sub><i>j</i></sub> unchanged. The learned matrices from section 5 read them in different ways: the receiver’s input produces a query, while the sender’s input produces a key and a value message:</p>
+            <div class="formula math">
+              <span><i>q</i><sub><i>i</i></sub> = <i>x</i><sub><i>i</i></sub><i>W</i><sub>Q</sub></span>
+              <span><i>k</i><sub><i>j</i></sub> = <i>x</i><sub><i>j</i></sub><i>W</i><sub>K</sub></span>
+              <span><i>v</i><sub><i>j</i></sub> = <i>x</i><sub><i>j</i></sub><i>W</i><sub>V</sub></span>
+            </div>
+            <p>The dot product now compares <em>what the receiver needs</em> with <em>what the sender offers</em>, rather than directly comparing the two input vectors. With <i>d</i><sub><i>k</i></sub> coordinates per query and key, the scaled score is:</p>
+            <div class="formula">
+              <math display="block" aria-label="Scaled attention score equals x i projected by W Q dot x j projected by W K, divided by square root d k">
+                <msub><mi>s</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo>
+                <mfrac><mrow><mo>(</mo><msub><mi>x</mi><mi>i</mi></msub><msub><mi>W</mi><mi mathvariant="normal">Q</mi></msub><mo>)</mo><mo>&middot;</mo><mo>(</mo><msub><mi>x</mi><mi>j</mi></msub><msub><mi>W</mi><mi mathvariant="normal">K</mi></msub><mo>)</mo></mrow><msqrt><msub><mi>d</mi><mi>k</mi></msub></msqrt></mfrac>
+                <mo>=</mo><mfrac><mrow><msub><mi>q</mi><mi>i</mi></msub><mo>&middot;</mo><msub><mi>k</mi><mi>j</mi></msub></mrow><msqrt><msub><mi>d</mi><mi>k</mi></msub></msqrt></mfrac>
+              </math>
+            </div>
+            <p>A pair of inputs gives one score, not a complete Attention weight. Softmax compares it with the scores for all allowed senders:</p>
+            <div class="formula">
+              <math display="block" aria-label="Attention weight A i j equals exp of score s i j divided by the sum of exp of score s i l over allowed senders l">
+                <msub><mi>A</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo>
+                <mfrac>
+                  <mrow><mi>exp</mi><mo>(</mo><msub><mi>s</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>)</mo></mrow>
+                  <mrow><munder><mo>&sum;</mo><mrow><mi>l</mi><mo>&isin;</mo><msub><mi>S</mi><mi>i</mi></msub></mrow></munder><mi>exp</mi><mo>(</mo><msub><mi>s</mi><mrow><mi>i</mi><mi>l</mi></mrow></msub><mo>)</mo></mrow>
+                </mfrac>
+              </math>
+            </div>
+            <p><span class="math"><i>S</i><sub><i>i</i></sub></span> is the set of senders allowed for receiver <i>i</i>. Unlike Pearson correlation, this formula does not require centering the vectors or dividing by their lengths. Dividing by <span class="math">&radic;<i>d</i><sub><i>k</i></sub></span> controls the score scale; it is not correlation’s length normalization. The weights are nonnegative and sum to 1 across each receiver’s row. The value projection supplies the message, not the score; the head’s output is the weighted mix:</p>
+            <div class="formula math">
+              <span><i>z</i><sub><i>i</i></sub> = &sum;<sub><i>j</i> &isin; <i>S</i><sub><i>i</i></sub></sub> <i>A</i><sub><i>ij</i></sub><i>v</i><sub><i>j</i></sub></span>
+              <span>= &sum;<sub><i>j</i> &isin; <i>S</i><sub><i>i</i></sub></sub> <i>A</i><sub><i>ij</i></sub>(<i>x</i><sub><i>j</i></sub><i>W</i><sub>V</sub>)</span>
+            </div>
+            <p><strong>Why can swapping sender and receiver change the weight?</strong> Even with the shared input vectors from section 3, symmetric dot products do not guarantee symmetric weights. For “the river bank”, receiver “bank” has raw scores [0, 0.5, 0.5], while receiver “river” has [0, 1, 0.5]. The score between them is 0.5 in both directions. After scaling by &radic;2 and applying softmax, however:</p>
+            <div class="formula">
+              <math display="block" aria-label="Bank gives river about 37 percent, whereas river gives bank about 32 percent">
+                <msub><mi>A</mi><mrow><mtext>bank,river</mtext></mrow></msub><mo>=</mo>
+                <mfrac><msup><mi>e</mi><mfrac><mn>0.5</mn><msqrt><mn>2</mn></msqrt></mfrac></msup><mrow><mn>1</mn><mo>+</mo><msup><mi>e</mi><mfrac><mn>0.5</mn><msqrt><mn>2</mn></msqrt></mfrac></msup><mo>+</mo><msup><mi>e</mi><mfrac><mn>0.5</mn><msqrt><mn>2</mn></msqrt></mfrac></msup></mrow></mfrac><mo>&asymp;</mo><mn>0.37</mn>
+              </math>
+              <math display="block" aria-label="River gives bank about 32 percent because its denominator differs">
+                <msub><mi>A</mi><mrow><mtext>river,bank</mtext></mrow></msub><mo>=</mo>
+                <mfrac><msup><mi>e</mi><mfrac><mn>0.5</mn><msqrt><mn>2</mn></msqrt></mfrac></msup><mrow><mn>1</mn><mo>+</mo><msup><mi>e</mi><mfrac><mn>1</mn><msqrt><mn>2</mn></msqrt></mfrac></msup><mo>+</mo><msup><mi>e</mi><mfrac><mn>0.5</mn><msqrt><mn>2</mn></msqrt></mfrac></msup></mrow></mfrac><mo>&asymp;</mo><mn>0.32</mn>
+              </math>
+            </div>
+            <p>The numerator is the same, but the competing senders give different row totals. With separate queries and keys, even the scores need not be symmetric: <span class="math"><i>q</i><sub><i>i</i></sub> &middot; <i>k</i><sub><i>j</i></sub></span> need not equal <span class="math"><i>q</i><sub><i>j</i></sub> &middot; <i>k</i><sub><i>i</i></sub></span>. This does not violate the symmetry of the dot product: swapping receiver and sender changes which vectors we pair.</p>
+          </div>
+        </details>
       </div>
     </div>
   </details>
