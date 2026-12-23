@@ -308,6 +308,7 @@ html[data-clue="savings"] { --savings-dot: var(--role-sender); }
 .prose ul, .prose ol { display: grid; gap: 8px; margin: 0; padding-left: 1.3em; }
 .prose ul.toy-list { gap: 4px; font-size: 15px; }
 .prose li::marker { color: var(--cp-accent); }
+#discussion li > p { margin-top: 12px; max-width: none; }
 #attnMap .bank-motion { transition: transform .4s cubic-bezier(.2,.7,.3,1); }
 .lining-arrows path { fill: none; stroke-width: 2.5; stroke-linecap: round; }
 .lining-arrows marker path { stroke: none; }
@@ -492,7 +493,7 @@ th .cite, footer .cite { font-size: 1em; }
 .refs li { padding: 4px 10px; margin-inline: -10px; border-radius: 8px; scroll-margin-top: 24px; }
 .refs li:target { background: var(--cp-highlight); }
 .refs cite { font-style: italic; }
-.refs a { color: var(--cp-link); overflow-wrap: anywhere; }
+.refs a, .xref { color: var(--cp-link); overflow-wrap: anywhere; }
 .refs .note { display: block; font-size: 14px; }
 @media (min-width: 1200px) {
   h1 { font-size: min(88px, 8.8cqi); }
@@ -645,6 +646,9 @@ th .cite, footer .cite { font-size: 1em; }
   .scene .choice { justify-content: center; }
   .topic { font-size: 18px; }
   .big-idea { padding: 10px 12px; }
+  .prose { overflow-wrap: anywhere; }
+  .lookup, .prose .formula { overflow-x: auto; justify-content: safe center; }
+  .coordinates { flex-basis: 100%; flex-wrap: wrap; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
@@ -708,8 +712,8 @@ th .cite, footer .cite { font-size: 1em; }
     <div class="intro">
       <h1><span>1. Attention</span> in Transformers</h1>
       <p class="byline row"><span class="author"><strong>Antonio Criminisi</strong><span class="subtle">VP Applied AI Science, Microsoft</span></span> <time class="subtle" datetime="2026-12-20">20 December 2026</time></p>
-      <p>Switch between “river” and “savings” and notice how a single neighboring word changes what “bank” means. In a transformer, Attention updates how the model represents each word’s meaning by mixing messages from the words in the phrase. This tutorial builds that understanding one step at a time, with interactive visuals and simple toy examples.</p>
-      <p class="view-hint">Best viewed full screen on your browser.</p>
+      <p>Switch between “river” and “savings”. One word changes how you read “bank”. How can a transformer use the same clue? We’ll follow the numbers as Attention mixes messages from the words in each phrase.</p>
+      <p class="view-hint">Use full-screen mode for larger diagrams. All examples run offline.</p>
     </div>
     <figure class="scene">
       <svg viewBox="0 0 520 248" role="img" aria-labelledby="sceneTitle">
@@ -789,19 +793,18 @@ th .cite, footer .cite { font-size: 1em; }
     <summary><span class="index">00</span><span class="topic">Introduction</span><span class="subtle">Where should we start?</span></summary>
     <div class="lesson reading">
       <div class="prose">
-        <p class="big-idea">Explanations of attention in transformers often start with a database lookup and jump straight to queries, keys and values. It’s a useful analogy, but is it the simplest place to start?</p>
-        <p>Let’s start with a question that comes up across machine learning. Whether a model is processing text, images or speech, some parts of the input are more useful than others for a given prediction. How can a neural network learn which parts matter, especially when the answer changes with the context?</p>
-        <p>We’ll build up one answer step by step, starting with a familiar idea: a weighted average. We’ll see how attention combines information, how it assigns weights that change with the input and what the model learns during training. Along the way, we’ll discover why we need three distinct roles and what queries, keys and values do.</p>
+        <p class="big-idea">Which words help you interpret “bank”? In “the river bank”, “river” tells you much more than “the”. How can a model give one word more weight than another?</p>
+        <p>Attention is often explained as a database lookup, with queries, keys and values. We’ll come back to that analogy. First we’ll mix information by hand using a weighted average. Then we’ll see how a transformer computes the weights and why it helps to give queries, keys and values different jobs.</p>
+        <p>Before we can mix words, we need to represent them as numbers.</p>
       </div>
     </div>
   </details>
 
   <details id="tokens">
-    <summary><span class="index">01</span><span class="topic">Why the need for context</span><span class="subtle">Tokens, embeddings and meaning</span></summary>
+    <summary><span class="index">01</span><span class="topic">Why context matters</span><span class="subtle">Tokens, embeddings and meaning</span></summary>
     <div class="lesson">
       <div class="prose">
-        <p class="big-idea">In both phrases, “bank” starts with the same list of numbers, learned during training. At inference time, Attention uses the surrounding words to update the numbers representing this occurrence of “bank”.</p>
-        <p>Compare “the river bank” with “the savings bank”. The word is the same, yet the meanings differ: you can sit on one bank and deposit money in the other. You tell them apart by glancing at the neighboring word (context), and a language model has to do the same, only with numbers.</p>
+        <p class="big-idea">You can sit on a river bank and deposit money in a savings bank. Yet in both phrases, the model starts with exactly the same numbers for “bank”.</p>
         <p><strong>Words become numbers.</strong> First, a tokenizer splits the text into <dfn>tokens</dfn>, which can be whole words, parts of words or punctuation <a class="cite" href="#ref-sennrich">(Sennrich et al., 2016)</a>. In our examples, each word is one token. Every token has an <dfn>ID</dfn>, an integer that serves as a row index into a big table called <i>E</i> (for embeddings). Each row of <i>E</i> holds <i>d</i> real numbers and is called the token’s <dfn>embedding</dfn> (or embedding vector).</p>
         <p><strong>Model training.</strong> The entries of <i>E</i> usually start as small random numbers. During <dfn>training</dfn>, a model such as GPT learns to predict the next token. Suppose “the river” is followed by “bank” in the training text. The lower the probability the model assigns to “bank”, the greater the penalty for that prediction, called the <dfn>loss</dfn>. Backpropagation computes the <dfn>gradient</dfn>: how sensitive the average loss over a batch of examples is to each model parameter <a class="cite" href="#ref-rumelhart">(Rumelhart et al., 1986)</a>. An update rule such as <dfn>gradient descent</dfn> uses the gradient to adjust the parameters, including the entries of <i>E</i>, in small steps.</p>
         <p>Words that occur in similar contexts, such as “river” and “stream”, often have related meanings <a class="cite" href="#ref-harris">(Harris, 1954)</a>. Models such as word2vec learn from these contexts, so related words often end up close together in the embedding space <a class="cite" href="#ref-mikolov">(Mikolov et al., 2013)</a>.</p>
@@ -845,7 +848,7 @@ th .cite, footer .cite { font-size: 1em; }
       </div>
       <div class="prose">
         <p><strong>The problem.</strong> “Bank” has the same ID, 17, in both phrases, so it gets the same embedding, <span class="vector">[0.5, 0.5]</span>, either way. That row alone cannot tell us which sense of “bank” we mean. Its neighbor supplies the clue.</p>
-        <p><strong>Transformers and Attention.</strong> We want to update the vector for “bank” using the other words, so that it moves toward “river” in one phrase and toward “savings” in the other. The <dfn>Attention</dfn> mechanism lets one word draw information from itself and surrounding words with related meaning. It was used in neural machine translation <a class="cite" href="#ref-bahdanau">(Bahdanau et al., 2015)</a> and later became central to the <dfn>transformer</dfn> architecture <a class="cite" href="#ref-vaswani">(Vaswani et al., 2017)</a>. In this tutorial, we call the word being updated the <dfn>receiver</dfn> and the words it draws on the <dfn>senders</dfn>. A word can send a message to itself.</p>
+        <p><strong>Transformers and Attention.</strong> We want the vector for “bank” to move toward “river” in one phrase and toward “savings” in the other. <dfn>Attention</dfn> lets a word draw information from other words and from itself. It was used in neural machine translation <a class="cite" href="#ref-bahdanau">(Bahdanau et al., 2015)</a> and later became central to the <dfn>transformer</dfn> architecture <a class="cite" href="#ref-vaswani">(Vaswani et al., 2017)</a>. We’ll call the word being updated the <dfn>receiver</dfn> and the words it draws on the <dfn>senders</dfn>.</p>
         <p>A transformer repeats this Attention update over many <dfn>layers</dfn>, each starting from the vectors the previous layer produced. At inference, the table <i>E</i> supplies only the starting point. We use <i>X</i> for the input to the current layer and <i>x</i><sub><i>i</i></sub> for its row at position <i>i</i>. In our first layer, <span class="math"><i>x</i><sub>2</sub> = <i>E</i>[17]</span>. In later layers, the row for “bank” already carries information from its context. We’ll call these working vectors <dfn>contextual embeddings</dfn>.</p>
         <p class="note">In our toy example, we invented the IDs and the two axes to make meaning (semantics) visible. Real embeddings often have hundreds or thousands of coordinates, and a concept like water can be spread across many of them. For simplicity, here we omit position information. The original transformer added a positional encoding to each input embedding to represent word order <a class="cite" href="#ref-vaswani">(Vaswani et al., 2017)</a>.</p>
       </div>
@@ -855,8 +858,8 @@ th .cite, footer .cite { font-size: 1em; }
     <summary><span class="index">02</span><span class="topic">How embeddings are updated</span><span class="subtle">A weighted average of vectors</span></summary>
     <div class="lesson">
       <div class="prose">
-        <p class="big-idea">In this first example, we update the embedding for “bank” by taking a weighted average of its contextual embeddings.</p>
-        <p>“Bank” is the receiver, the token whose embedding we want to update. Its new embedding is a <dfn>weighted average</dfn>, which mixes embedding vectors in chosen proportions called <dfn>weights</dfn>. Because the weights are never negative and always add up to 100%, the result always lands somewhere between the vectors being mixed. The vector that each sender contributes to the mix is called its <dfn>message</dfn>; for now, a message is simply the sender’s embedding.</p>
+        <p class="big-idea">How far should “bank” move toward its neighbor? For now, you decide by mixing the two starting embeddings in different proportions.</p>
+        <p>Each sender contributes a vector called its <dfn>message</dfn>. Here the message is simply the sender’s embedding. We give each message a share of the mix, its <dfn>weight</dfn>. The weights are nonnegative and add up to 100%, so the <dfn>weighted average</dfn> lies on the line segment joining the two points.</p>
         <p>In the interactive panel, you can choose the weights yourself. Take “the river bank”, leave “the” out for a moment, and give “river” 60% and “bank” 40%. Then multiply each vector by its weight and add the results, one coordinate at a time:</p>
         <div class="formula math small"><span>0.6 &times; [1, 0] + 0.4 &times; [0.5, 0.5]</span><span>= [0.6, 0] + [0.2, 0.2] = <strong class="accent">[0.8, 0.2]</strong></span></div>
         <p>As a result, the embedding of “bank” has moved from <span class="vector">[0.5, 0.5]</span> to <span class="vector">[0.8, 0.2]</span>, toward water.</p>
@@ -967,7 +970,7 @@ th .cite, footer .cite { font-size: 1em; }
           </div>
           <p class="note">With three tokens, <i>A</i> has three rows and three columns. Since each message has two numbers, <i>X</i> and <i>Z</i> both have three rows and two columns. In this toy example, <i>Z</i> becomes the next layer’s <i>X</i>. In a transformer, the mix is only part of the update. A <dfn>residual connection</dfn> adds the update back to the input <a class="cite" href="#ref-he">(He et al., 2016)</a>. Section 7 shows how the update is formed.</p>
         </div>
-        <p>Who sets the slider in a transformer? All the model’s parameters are selected automatically during the training phase, and at inference time the Attention weights are computed from them for each phrase, as discussed next.</p>
+        <p>Who sets the slider in a transformer? There’s no stored percentage for “river”. Instead, the model scores each sender for the current receiver. Let’s work out those scores for “bank”.</p>
       </div>
     </div>
   </details>
@@ -975,10 +978,10 @@ th .cite, footer .cite { font-size: 1em; }
     <summary><span class="index">03</span><span class="topic">How Attention weights are chosen</span><span class="subtle">Score, scale, softmax, mix</span></summary>
     <div class="lesson">
       <div class="prose">
-        <p class="big-idea">Our first rule scores senders by the ingredients of meaning they share with the receiver. For a given receiver, a sender that shares more meaning gets a larger weight.</p>
-        <p>Which neighbors should “bank” listen to most? Intuitively, a neighbor that shares some of its <em>ingredients of meaning</em> might be a useful clue. In our small example, the ingredients are water and finance, and each coordinate says how much of that ingredient a word carries. “Bank” carries half of each. In “the river bank”, “river” is all water. It shares one of the two ingredients of “bank”, so we’d like it to have more say than “the”, which shares neither.</p>
+        <p class="big-idea">Let’s score each sender by the features it shares with “bank”. Will that give “river” more weight than “the”?</p>
+        <p>In our example, the two coordinates represent water and finance. “Bank” has half of each. “River” shares the water feature with “bank”, while “the” shares neither.</p>
         <p>On the map, draw each embedding as an arrow from the origin. Two embedding vectors <dfn>line up</dfn> when their arrows point in the same direction. That means the two words carry the same proportions of water and finance. The arrow for “<span class="mix-clue">river</span>”, <span class="vector clue-vector">[1, 0]</span>, is 45° away from the starting arrow for “bank”, <span class="vector">[0.5, 0.5]</span>, so they partly line up. “The”, at <span class="vector">[0, 0]</span>, has no direction and does not line up with anything.</p>
-        <p>To measure vector alignment mathematically, we use the <dfn>dot product</dfn>: multiply matching coordinates, then add the results. On our map, all coordinates are nonnegative, so an ingredient raises the score only when both words carry it. “River” and “savings” share neither ingredient and score 0. The dot product depends on both the angle between the arrows and their lengths. It is negative when the angle exceeds 90°.</p>
+        <p>Our score is the <dfn>dot product</dfn>: multiply matching coordinates, then add the results. For example, the dot product of “river” and “savings” is 0 because they have no feature in common on this map. The dot product depends on both the angle between the arrows and their lengths. It is negative when the angle exceeds 90°.</p>
         <p>We keep “bank” as the receiver, but this time all three words are senders, including “bank” itself. Because the senders and the receiver come from the same phrase, this is called <dfn>self-Attention</dfn> <a class="cite" href="#ref-cheng">(Cheng et al., 2016)</a>. The first three steps give us weights that add up to 100%. The fourth mixes the messages.</p>
         <p><strong>1. Score how well each sender lines up with the receiver.</strong> Take the dot product of “bank” with each sender in turn. We write <i>r</i><sub>2,<i>j</i></sub> for the score that receiver 2 (“bank”) gives to sender <i>j</i>:</p>
         <div class="formula">
@@ -1070,7 +1073,8 @@ th .cite, footer .cite { font-size: 1em; }
       </div>
       <div class="prose">
         <p><strong>Same weights, different message.</strong> Switching from “river” to “savings” leaves all three scores for “bank” unchanged, so the weights stay the same. The message changes: one word pulls “bank” toward water, the other toward finance.</p>
-        <p><strong>What happens if we mix again?</strong> With the slider at 60% in section 2, each step closes 60% of the remaining gap between “bank” and its neighbor. There we held the neighbor fixed. When all the words repeatedly mix with one another, their vectors can become nearly identical. This tendency has been shown for networks made of self-Attention alone, without residual connections or feed-forward layers <a class="cite" href="#ref-dong">(Dong et al., 2021)</a>.</p>
+        <p><strong>What happens if we mix again?</strong> In section 2, we kept the neighbor fixed. At 60%, each step closed 60% of the remaining gap. When all the words repeatedly mix with one another, their vectors can become nearly identical. This can happen in networks made of self-Attention alone, without residual connections or feed-forward layers <a class="cite" href="#ref-dong">(Dong et al., 2021)</a>.</p>
+        <p>But even the first mix leaves a puzzle. Why does “bank” give itself as much weight as the very word that tells us what it means?</p>
         <button class="plain math-toggle" aria-expanded="false" aria-controls="simpleMatrix"><span>Show</span> all receivers at once</button>
         <div class="matrix-work" id="simpleMatrix" hidden>
           <p>Every word can be a receiver, not just “bank”. Putting all the dot products in one table gives <i>XX</i><sup>T</sup>, where the superscript T swaps rows and columns, and softmax is then applied to each row separately.</p>
@@ -1089,13 +1093,13 @@ th .cite, footer .cite { font-size: 1em; }
           <li>“The” still gets 26%, although it tells us nothing about which sense of “bank” is intended.</li>
           <li>“Bank” gives itself as much weight as its clue, 37% each, so it only moves partway.</li>
         </ul>
-        <p><strong>The cause.</strong> In section 3, we asked the same vector <i>x</i> to do three different jobs:</p>
+        <p><strong>Where the tie comes from.</strong> Our dot product rewards shared features, not necessarily useful clues. We asked the same vector <i>x</i> to do three different jobs:</p>
         <ol>
           <li><strong><em>Describe what context the receiver needs.</em></strong> On its own, “bank” sits halfway between water and finance, so it needs a neighbor that settles which kind of bank it is. A pronoun such as “it” might instead need the noun it refers to. But <i>x</i><sub>2</sub> describes water and finance, not what type of information is missing.</li>
           <li><strong><em>Describe what context each sender can offer.</em></strong> Some words make useful clues and others do not. In “the river bank”, “river” settles which kind of bank it is. Yet “bank” scores itself as highly as it scores “river”, even though “bank” cannot settle its own meaning.</li>
           <li><strong><em>Carry the content each sender delivers.</em></strong> Once the weights are set, the receiver blends the messages into its new vector. “River” and “savings” are equally good clues, but they send different messages: <span class="vector">[1, 0]</span> for water and <span class="vector">[0, 1]</span> for finance.</li>
         </ol>
-        <p>The fix is to give each job its own vector. A <dfn><strong>query</strong></dfn> describes the context a word needs (point 1 above), a <dfn><strong>key</strong></dfn> describes the context it can offer (point 2), and a <dfn><strong>value</strong></dfn> carries the message it delivers (point 3). Lining up the receiver’s query with each sender’s key then measures need against offer, while the values carry the messages. Section 5 builds exactly these three vectors.</p>
+        <p>We can give each job its own vector. Think of a <dfn><strong>query</strong></dfn> as what the receiver needs, a <dfn><strong>key</strong></dfn> as what a sender offers and a <dfn><strong>value</strong></dfn> as the message it delivers. Can we use these three vectors to break the tie without changing the messages?</p>
         <details class="attention-aside" id="attention-correlation">
           <summary><span class="topic">An aside: Attention vs correlation</span></summary>
           <div class="prose">
@@ -1110,7 +1114,7 @@ th .cite, footer .cite { font-size: 1em; }
                 </mfrac>
               </math>
             </div>
-            <p>The denominator is the product of the centered vectors’ lengths, so this is also the dot product after making both centered vectors unit length. The result lies between &minus;1 and 1. Swapping <i>x</i><sub><i>i</i></sub> and <i>x</i><sub><i>j</i></sub> changes neither the dot product nor that denominator: the correlation is symmetric. If either input has identical coordinates throughout, its centered vector has length zero and the correlation is undefined.</p>
+            <p>When both centered vectors have nonzero length, the result lies between &minus;1 and 1. Swapping the vectors changes neither the dot product nor the denominator, so the correlation is symmetric. Notice what happens to “bank” in section 3: centering <span class="vector">[0.5, 0.5]</span> gives <span class="vector">[0, 0]</span>. Its correlation with “river” is undefined, but we can still compute an Attention weight.</p>
             <p><strong>Attention: project the same inputs before taking the dot product.</strong> Keep <i>x</i><sub><i>i</i></sub> and <i>x</i><sub><i>j</i></sub> unchanged. The learned matrices from section 5 read them in different ways: the receiver’s input produces a query, while the sender’s input produces a key and a value message:</p>
             <div class="formula math">
               <span><i>q</i><sub><i>i</i></sub> = <i>x</i><sub><i>i</i></sub><i>W</i><sub>Q</sub></span>
@@ -1119,7 +1123,7 @@ th .cite, footer .cite { font-size: 1em; }
             </div>
             <p>The dot product now compares <em>what the receiver needs</em> with <em>what the sender offers</em>, rather than directly comparing the two input vectors. With <i>d</i><sub><i>k</i></sub> coordinates per query and key, the scaled score is:</p>
             <div class="formula">
-              <math display="block" aria-label="Scaled attention score equals x i projected by W Q dot x j projected by W K, divided by square root d k">
+              <math display="block" aria-label="Scaled Attention score equals x i projected by W Q dot x j projected by W K, divided by square root d k">
                 <msub><mi>s</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo>
                 <mfrac><mrow><mo>(</mo><msub><mi>x</mi><mi>i</mi></msub><msub><mi>W</mi><mi mathvariant="normal">Q</mi></msub><mo>)</mo><mo>&middot;</mo><mo>(</mo><msub><mi>x</mi><mi>j</mi></msub><msub><mi>W</mi><mi mathvariant="normal">K</mi></msub><mo>)</mo></mrow><msqrt><msub><mi>d</mi><mi>k</mi></msub></msqrt></mfrac>
                 <mo>=</mo><mfrac><mrow><msub><mi>q</mi><mi>i</mi></msub><mo>&middot;</mo><msub><mi>k</mi><mi>j</mi></msub></mrow><msqrt><msub><mi>d</mi><mi>k</mi></msub></msqrt></mfrac>
@@ -1140,7 +1144,7 @@ th .cite, footer .cite { font-size: 1em; }
               <span><i>z</i><sub><i>i</i></sub> = &sum;<sub><i>j</i> &isin; <i>S</i><sub><i>i</i></sub></sub> <i>A</i><sub><i>ij</i></sub><i>v</i><sub><i>j</i></sub></span>
               <span>= &sum;<sub><i>j</i> &isin; <i>S</i><sub><i>i</i></sub></sub> <i>A</i><sub><i>ij</i></sub>(<i>x</i><sub><i>j</i></sub><i>W</i><sub>V</sub>)</span>
             </div>
-            <p><strong>Why can swapping sender and receiver change the weight?</strong> Even with the shared input vectors from section 3, symmetric dot products do not guarantee symmetric weights. For “the river bank”, receiver “bank” has raw scores [0, 0.5, 0.5], while receiver “river” has [0, 1, 0.5]. The score between them is 0.5 in both directions. After scaling by &radic;2 and applying softmax, however:</p>
+            <p><strong>Why can swapping sender and receiver change the weight?</strong> Even the symmetric dot products in section 3 give asymmetric weights. In “the river bank”, the raw scores are [0, 0.5, 0.5] for “bank” and [0, 1, 0.5] for “river”. The score between them is 0.5 in both directions. But after dividing by &radic;2 and applying softmax, we get:</p>
             <div class="formula">
               <math display="block" aria-label="Bank gives river about 37 percent, whereas river gives bank about 32 percent">
                 <msub><mi>A</mi><mrow><mtext>bank,river</mtext></mrow></msub><mo>=</mo>
@@ -1161,8 +1165,8 @@ th .cite, footer .cite { font-size: 1em; }
     <summary><span class="index">05</span><span class="topic">Query, Key and Value vectors</span><span class="subtle">Where Q, K and V come from</span></summary>
     <div class="lesson">
       <div class="prose">
-        <p class="big-idea">Give every word three vectors, one for each job: a query for the context it needs, a key for what it has to offer and a value for the content it delivers.</p>
-        <p>This is the design of the transformer <a class="cite" href="#ref-vaswani">(Vaswani et al., 2017)</a>. In section 3, the input vector <i>x</i> did all three jobs, and section 4 showed why that holds it back. From now on, each word <i>j</i> keeps its single input vector <i>x</i><sub><i>j</i></sub>, but three new vectors are computed from it: a <em>query</em> <i>q</i><sub><i>j</i></sub>, used only when it is the receiver; a <em>key</em> <i>k</i><sub><i>j</i></sub>, used only when it is a sender being scored; and a <em>value</em> <i>v</i><sub><i>j</i></sub>, the message it delivers if it gets weight. The four steps stay the same, and only two formulas change: the score uses the receiver’s query and the sender’s key instead of <span class="math"><i>x</i><sub><i>i</i></sub> &middot; <i>x</i><sub><i>j</i></sub></span>, and the mix adds up values instead of input vectors:</p>
+        <p class="big-idea">The query and key give us a score. Comparing that score with the others gives us a weight. The value supplies the message itself.</p>
+        <p>A transformer computes all three vectors from each token’s input <a class="cite" href="#ref-vaswani">(Vaswani et al., 2017)</a>. We still score, scale, apply softmax and mix. Only the first and last steps change. To score sender <i>j</i>, compare the receiver’s query <i>q</i><sub><i>i</i></sub> with the sender’s key <i>k</i><sub><i>j</i></sub>. To mix, take a weighted average of the values <i>v</i><sub><i>j</i></sub>:</p>
         <div class="formula math"><span><i>r</i><sub><i>ij</i></sub> = <i>q</i><sub><i>i</i></sub> &middot; <i>k</i><sub><i>j</i></sub></span><span><i>z</i><sub><i>i</i></sub> = &sum;<sub><i>j</i></sub> <i>A</i><sub><i>ij</i></sub> <i>v</i><sub><i>j</i></sub></span></div>
         <p><strong>Where do the three vectors come from?</strong> Each one is computed from the word’s input row <i>x</i> by its own rule. So far, in our toy example, each row of the embedding table <i>E</i> has held just two numbers: [water, finance]. There is a catch. “Bank” is exactly halfway between “river” and “savings”. With a fixed query, any linear rule for turning those two numbers into a key would put the score for “bank” halfway between the scores for the two clues. We couldn’t make <em>both</em> clues score higher than “bank”.</p>
         <p>So we give the toy model two extra inputs: <i>a</i>, how much context the word needs, and <i>b</i>, how strong a clue it offers. The new row is <span class="math"><i>x</i> = [<i>a</i>, <i>b</i>, <i>w</i>, <i>f</i>]</span>. The last two numbers, <i>w</i> and <i>f</i>, are the same water and finance coordinates as before.</p>
@@ -1177,7 +1181,7 @@ th .cite, footer .cite { font-size: 1em; }
           <span><i>r</i><sub><i>ij</i></sub> = <span class="labeled"><span>[<i>a</i><sub><i>i</i></sub>, <i>w</i><sub><i>i</i></sub> &minus; <i>f</i><sub><i>i</i></sub>]</span><span class="brace" aria-hidden="true"></span><span class="tag"><i>q</i><sub><i>i</i></sub> <span>query</span></span></span> &middot; <span class="labeled from-sender"><span>[<i>b</i><sub><i>j</i></sub>, <i>a</i><sub><i>j</i></sub>]</span><span class="brace" aria-hidden="true"></span><span class="tag"><i>k</i><sub><i>j</i></sub> <span>key</span></span></span></span>
           <span>Message = <span class="labeled from-sender"><span>[<i>w</i><sub><i>j</i></sub>, <i>f</i><sub><i>j</i></sub>]</span><span class="brace" aria-hidden="true"></span><span class="tag"><i>v</i><sub><i>j</i></sub> <span>value</span></span></span></span>
         </div>
-        <p><strong>Why these rules?</strong> The first product in a score is <span class="math"><i>a</i><sub><i>i</i></sub> &times; <i>b</i><sub><i>j</i></sub></span>: how much the receiver needs context, times how strong a clue the sender offers. That is why the query starts with <i>a</i> and the key starts with <i>b</i>, and it changes what lining up means: in section 3, two vectors lined up when the words shared meaning, whereas now a query and a key line up when what the receiver needs matches what the sender offers. When “bank” receives from “<span class="mix-clue"></span>”, for instance, this product is <span class="math">2 &times; 2</span>, the two highlighted 2s in the table above. Meanwhile, the value copies <i>w</i> and <i>f</i>, so the message is still the word’s meaning, just as before.</p>
+        <p><strong>Why these rules?</strong> Look at the two highlighted 2s in the table. “Bank” needs context, and “<span class="mix-clue"></span>” offers a strong clue. The first part of the score multiplies those two numbers: <span class="math"><i>a</i><sub><i>i</i></sub> &times; <i>b</i><sub><i>j</i></sub> = 2 &times; 2 = 4</span>. The value still copies <i>w</i> and <i>f</i>, so we’ve changed how we score the clue without changing its message.</p>
         <p>The second product, <span class="math">(<i>w</i><sub><i>i</i></sub> &minus; <i>f</i><sub><i>i</i></sub>) &times; <i>a</i><sub><i>j</i></sub></span>, is where the two parts meet: the receiver’s meaning, water minus finance, also feeds into the score. For “bank” this product is zero, because its water and finance numbers are equal (<span class="math">0.5 &minus; 0.5 = 0</span>), but it matters when the direction is reversed, as you will see below.</p>
         <p class="note">We chose both the extra features and the rules by hand. The example shows what separate projections can do, not that they automatically find better clues. Section 6 explains how a real model learns them.</p>
       </div>
@@ -1270,7 +1274,8 @@ th .cite, footer .cite { font-size: 1em; }
         <p class="note" id="pairMessage"></p>
       </div>
       <div class="prose">
-        <p><strong>Now even the raw scores can differ by direction.</strong> “Bank” needs a clue from “<span class="mix-clue"></span>”, but does “<span class="mix-clue"></span>” need one from “bank”? When “bank” receives, it uses its query <span class="vector">[2, 0]</span>; when it sends, it uses its key <span class="vector">[1, 2]</span>. Reverse the direction in the panel. We’re comparing a different query with a different key, not just swapping the order of the same two vectors.</p>
+        <p><strong>Now even the raw scores can differ by direction.</strong> When “bank” receives, it uses its query <span class="vector">[2, 0]</span>. When it sends, it uses its key <span class="vector">[1, 2]</span>. Select Reverse direction. We’re comparing a different query with a different key, not just swapping the order of the same two vectors.</p>
+        <p>We chose the three matrices by hand. How does a transformer learn them, and what does it recompute for each new phrase?</p>
       </div>
     </div>
   </details>
@@ -1279,12 +1284,12 @@ th .cite, footer .cite { font-size: 1em; }
     <div class="lesson reading">
       <div class="prose">
         <p class="big-idea">A transformer learns the matrices that turn a token’s input into a query, a key and a value. Within a head, the same matrices apply at every position.</p>
-        <p><strong>From one word to the whole phrase.</strong> In section 5 we picked the three matrices <i>W</i><sub>Q</sub>, <i>W</i><sub>K</sub> and <i>W</i><sub>V</sub> by hand; a real transformer learns them from data. Multiplying a token’s input row by <i>W</i><sub>Q</sub> gives its query, an operation called a <dfn>projection</dfn>. Applying it to all rows of <i>X</i> produces <i>Q</i>, a table of queries, and the same idea gives the keys <i>K</i> and the values <i>V</i>.</p>
+        <p><strong>From one word to the whole phrase.</strong> Multiplying a token’s input row by <i>W</i><sub>Q</sub> gives its query. This operation is called a <dfn>projection</dfn>. Applying it to every row of <i>X</i> gives the query matrix <i>Q</i>. Two other projections give the keys <i>K</i> and values <i>V</i>.</p>
         <div class="formula math"><span><i>Q</i> = <i>XW</i><sub>Q</sub></span><span><i>K</i> = <i>XW</i><sub>K</sub></span><span><i>V</i> = <i>XW</i><sub>V</sub></span></div>
         <p>An <dfn>Attention head</dfn> uses these queries and keys to score senders, then mixes their values. It can compute each key once and reuse it for every receiver. Queries and keys must have the same number of coordinates, <i>d</i><sub><i>k</i></sub>, so we can take their dot product. Values can have a different number of coordinates. In section 5, each projection takes four inputs and produces two outputs.</p>
         <p><strong>No labeled compartments in a real model.</strong> Our toy table <i>E</i> keeps what a word needs, what it offers and what it means in separate, named columns. In a real embedding table, none of the columns comes with a label. A feature can be spread across many coordinates, and different features can use overlapping sets of coordinates <a class="cite" href="#ref-elhage22">(Elhage et al., 2022)</a>. Training adjusts <i>E</i> and the three projection matrices together. Each projection learns which combinations of columns to read out for its own job.</p>
         <p>Also, unlike our toy matrices, the learned matrices are not limited to 0, 1 and &minus;1. Their entries can be numbers such as 0.031 or &minus;0.27. With 4,096 inputs and 128 outputs, for example, <i>W</i><sub>Q</sub> has 524,288 entries. The query, key and value are not stored side by side in <i>E</i>. They are three different readings of the same input row, which in later layers already reflects the context.</p>
-        <p><strong>What is learned, and what is computed?</strong> The embedding table <i>E</i> and the projection matrices <i>W</i><sub>Q</sub>, <i>W</i><sub>K</sub> and <i>W</i><sub>V</sub> are learned parameters. The Attention weights in <i>A</i> are computed from the input during training and recomputed for each phrase at inference:</p>
+        <p><strong>What is learned, and what is computed?</strong> During training, the gradient of the loss tells us how to adjust the projection matrices, just as it does for the embedding table in section 1. The model computes the Attention weights from the current input, both during training and at inference.</p>
                 <div class="phases" role="group" aria-label="Training time compared with inference time">
                   <div class="phase">
                     <b>Training time</b>
@@ -1304,6 +1309,7 @@ th .cite, footer .cite { font-size: 1em; }
                       <li>The head’s output vectors, the rows of <i>Z</i></li>
                     </ul>
                   </div>
+        <p>We now have a query, a key and a value for every word. Should every receiver be allowed to read every sender?</p>
                 </div>
       </div>
     </div>
@@ -1314,7 +1320,7 @@ th .cite, footer .cite { font-size: 1em; }
       <div class="prose">
         <p class="big-idea">Every word is a receiver, with its own row of weights. For left-to-right prediction, each word may read only itself and earlier words, both in training and when the model generates text.</p>
         <p>So far we have focused on “bank”. A transformer can compute all rows of the Attention matrix <i>A</i> in parallel, one per receiver. Select “bank” and read across its row: you will recognize the percentages from section 5.</p>
-        <p><strong>Why are some cells blocked?</strong> When the model predicts the word after “the”, it must not see the answer. A <dfn>causal mask</dfn> blocks every cell to the right of the diagonal <a class="cite" href="#ref-vaswani">(Vaswani et al., 2017)</a>. That is why “the”, the first word, gives itself 100%.</p>
+        <p><strong>Why are some cells blocked?</strong> When the model predicts the word after “the”, it must not see the answer. A <dfn>causal mask</dfn> blocks cells to the right of the diagonal in each row <a class="cite" href="#ref-vaswani">(Vaswani et al., 2017)</a>. That is why “the”, the first word, gives itself 100%.</p>
         <p><strong>When is full context useful?</strong> An encoder reading a complete sentence can use clues on either side. In “the bank by the river”, for example, the clue comes <em>after</em> “bank”.</p>
         <p>In our three-word example, select “the”, then switch to Full context. Now “the” can read both later words. The last row stays the same here because the inputs to this head are fixed and “bank” could already see all three words. In a later layer, even that row could change.</p>
       </div>
@@ -1392,11 +1398,11 @@ th .cite, footer .cite { font-size: 1em; }
     <summary><span class="index">08</span><span class="topic">Is it retrieval?</span><span class="subtle">What the lookup analogy gets right and wrong</span></summary>
     <div class="lesson reading">
       <div class="prose">
-        <p class="big-idea">Attention is usually introduced as a database lookup: a query is matched against stored keys, and the matching values are retrieved. That picture is a helpful analogy, but it can be misleading. This is why this tutorial built Attention from mixing and scoring alone in sections 2 and 3, before naming any queries, keys or values. Here we ask what the mathematics actually guarantees.</p>
-        <p><strong>The lookup analogy.</strong> In section 4, we gave each vector a job: the query describes what a receiver needs, the key what a sender offers and the value what it delivers. The vocabulary is familiar from databases and from networks that read from memory, where a query is compared with stored keys and the matching values are returned <span class="cite">(<a href="#ref-graves">Graves et al., 2014</a>; <a href="#ref-sukhbaatar">Sukhbaatar et al., 2015</a>; <a href="#ref-miller">Miller et al., 2016</a>)</span>. Attention is a <em>soft</em> version of that lookup: instead of returning the single best match, it returns a weighted average of the available values.</p>
+        <p class="big-idea">Look back at the row for “bank”. Did it retrieve the meaning of “river”, or did it mix several messages? Now we can revisit the database analogy from the introduction.</p>
+        <p><strong>The lookup analogy.</strong> In a key-value store, a query identifies a key and returns its value. Neural networks can also read from memory by matching queries to keys <span class="cite">(<a href="#ref-graves">Graves et al., 2014</a>; <a href="#ref-sukhbaatar">Sukhbaatar et al., 2015</a>; <a href="#ref-miller">Miller et al., 2016</a>)</span>. Attention is a <em>soft</em> lookup: it returns a weighted average of the available values.</p>
         <p><strong>Why the analogy can mislead.</strong> The lookup picture suggests three things that the Attention formula does not guarantee:</p>
         <ul>
-          <li><strong><em>Something is retrieved.</em></strong> Softmax gives every allowed sender a positive weight, so each output is a blend of all the values, not a copy of the best match, although it can come close when one score dominates. In section 5, “bank” took 76.8% of its update from the clue, but also 18.7% from itself and 4.5% from “the”.</li>
+          <li><strong><em>The output copies the best match.</em></strong> Softmax gives every allowed sender a positive weight. In section 5, “bank” gave 76.8% of the weight to the clue, 18.7% to itself and 4.5% to “the”.</li>
           <li><strong><em>Queries and keys have a fixed meaning.</em></strong> Only the product of the query and key matrices affects the scores. As shown below, the query and key vectors can be changed without changing any output, so their individual coordinates have no unique interpretation.</li>
           <li><strong><em>Every head looks something up.</em></strong> Some trained heads do behave like retrieval, but others follow simple patterns, such as attending to the previous token, as discussed below.</li>
         </ul>
@@ -1421,8 +1427,8 @@ th .cite, footer .cite { font-size: 1em; }
     <summary><span class="index">09</span><span class="topic">Beyond Query, Key, Value</span><span class="subtle">What the recipe assumes and what else has been tried</span></summary>
     <div class="lesson">
       <div class="prose">
-        <p class="big-idea">Section 8 showed that the names query, key and value describe an analogy, not what the formula actually does. Each part of the recipe is a design choice, and researchers have tested what happens when one is changed.</p>
-        <p>Strip away the names, and we are left with four rules:</p>
+        <p class="big-idea">If the goal is to mix useful messages, do we have to compare every query with every key? Researchers have tried changing each part of the recipe.</p>
+        <p>Take the full self-Attention head from section 8 as our starting point. It follows four rules:</p>
         <ol>
           <li><strong><em>Mixing depends on content.</em></strong> One part of the head computes <i>A</i> from the input. Another uses <i>A</i> as its weight matrix in <span class="math nowrap"><i>Z</i> = <i>AV</i></span>. This resembles a <dfn>hypernetwork</dfn>, a network that generates weights for another network <a class="cite" href="#ref-ha">(Ha et al., 2017)</a>. The mixing weights can change with the phrase while the learned matrices stay fixed. A related result for <em>linear</em> Attention is exact: its memory can be written as a matrix of “fast weights” updated with each token <a class="cite" href="#ref-schlag">(Schlag et al., 2021)</a>.</li>
           <li><strong><em>Scores are pairwise and bilinear.</em></strong> The raw score <span class="math nowrap"><i>x</i><sub><i>i</i></sub> <i>M</i> <i>x</i><sub><i>j</i></sub><sup>T</sup></span> is linear in either input when the other is held fixed. The rank of <i>M</i> is at most <i>d</i><sub><i>k</i></sub>. That bound need not hold for <i>A</i> after softmax.</li>
@@ -1431,9 +1437,16 @@ th .cite, footer .cite { font-size: 1em; }
         </ol>
         <p><strong>Could another recipe do better?</strong> The answer depends on the task and the cost we care about. The panel compares several experiments. The small grids illustrate mixing patterns, not measured weights. Three results stand out:</p>
         <ul>
-          <li><strong><em>Mixing without pairwise scores can work well.</em></strong> Synthesizer predicts each token’s row of Attention weights from that token alone, with a small feed-forward network, or simply learns one random-initialized matrix of weights shared by every phrase <a class="cite" href="#ref-tay">(Tay et al., 2021)</a>. Synthesizer models were competitive with a standard transformer on machine translation, language modeling, text generation and the GLUE and SuperGLUE benchmarks, and combining synthetic weights with query-key scores consistently outperformed it. MLP-Mixer mixes image patches with feed-forward networks whose weights are the same for every image; it was competitive on image classification when trained on large datasets or with modern regularization <a class="cite" href="#ref-tolstikhin">(Tolstikhin et al., 2021)</a>. gMLP mixes tokens with a fixed learned matrix and multiplies the result, element by element, with each token’s own features. It matched BERT’s pretraining perplexity, and on the fine-tuning tasks where it fell behind, a substantially larger model closed the gap <a class="cite" href="#ref-liu">(Liu et al., 2021)</a>. FNet goes furthest, replacing self-Attention with a Fourier transform that has no parameters at all. It reached 92% to 97% of the accuracy of comparable BERT models on the GLUE language benchmark, while training 80% faster on GPUs at 512 tokens <a class="cite" href="#ref-leethorp">(Lee-Thorp et al., 2022)</a>. The random Synthesizer and FNet drop rule 1 as well as rule 2: the weights that mix their tokens are the same for every phrase.</li>
-          <li><strong><em>Exact recall can be harder.</em></strong> During generation, a standard Attention head keeps the keys and values of all earlier tokens in its KV cache and compares each new query with every stored key, so the cache grows with the length of the text. Linear Attention replaces the softmax of each score with a dot product of transformed queries and keys. The keys and values can then be summed into a fixed-size matrix that is updated with each token, which made generation up to 4000 times faster on very long sequences <a class="cite" href="#ref-katharopoulos">(Katharopoulos et al., 2020)</a>. State-space models such as S4 also carry a fixed-size state <a class="cite" href="#ref-gu22">(Gu et al., 2022)</a>. The price is memory: the state must compress everything the model may need later. <a class="cite" href="#ref-arora">Arora et al. (2024)</a> trained 17 language models and found that 82% of the perplexity gap between Attention and gated-convolution models came from recalling information mentioned earlier in the text. On this task, a 70-million-parameter Attention model beat a 1.4-billion-parameter gated-convolution model. <a class="cite" href="#ref-jelassi">Jelassi et al. (2024)</a> proved that a two-layer transformer can copy strings of exponential length, whereas models with a fixed-size state are fundamentally limited by it, and found the same gap in pretrained models. Mamba makes its state updates depend on the input, so it can choose what to keep and what to forget; its 3-billion-parameter model matched transformers twice its size on language modeling, with five times higher generation throughput <a class="cite" href="#ref-gu23">(Gu and Dao, 2023)</a>. Work on Mamba-2 connects state-space models and variants of Attention through a shared family of structured matrices, and uses this connection to make Mamba’s core layer 2 to 8 times faster <a class="cite" href="#ref-dao">(Dao and Gu, 2024)</a>. Hybrid models such as Jamba interleave both types of layer; Jamba uses less memory than a comparable transformer and handles contexts of up to 256K tokens <a class="cite" href="#ref-lieber">(Lieber et al., 2024)</a>.</li>
-          <li><strong><em>Gains depend on the setting.</em></strong> Primer came from an automated search over the low-level operations of a transformer program. Its gains came mainly from two simple changes: squaring the ReLU activations and adding a depthwise convolution after each query, key and value projection. At 500 million parameters, it cut the training cost of the original T5 architecture for language modeling by a factor of 4 <a class="cite" href="#ref-so">(So et al., 2021)</a>. Multi-query Attention shares one set of keys and values among all heads, which shrinks the KV cache and speeds up generation, at some cost in quality <a class="cite" href="#ref-shazeer">(Shazeer, 2019)</a>. Grouped-query Attention shares them within groups of heads, and reached quality close to standard multi-head Attention at a speed close to multi-query Attention <a class="cite" href="#ref-ainslie">(Ainslie et al., 2023)</a>. Yet when <a class="cite" href="#ref-narang">Narang et al. (2021)</a> re-implemented many published modifications in one codebase and tested them on common tasks, most did not meaningfully improve performance. Most of those that helped were minor changes or had been developed in that same codebase, which suggests that reported gains can depend on implementation details.</li>
+          <li><strong><em>Mixing without pairwise scores can work well.</em></strong> One version of Synthesizer predicts an entire row of weights from the receiver alone. Another learns a single mixing matrix for all phrases. Both were competitive on several language tasks <a class="cite" href="#ref-tay">(Tay et al., 2021)</a>.
+            <p>MLP-Mixer uses feed-forward networks to mix image patches <a class="cite" href="#ref-tolstikhin">(Tolstikhin et al., 2021)</a>. gMLP mixes tokens with a learned matrix and lets each token control how much of the result to use <a class="cite" href="#ref-liu">(Liu et al., 2021)</a>. FNet uses a fixed Fourier transform. It achieved 92% to 97% of comparable BERT models’ accuracy on the GLUE benchmark and trained 80% faster on GPUs with 512-token inputs <a class="cite" href="#ref-leethorp">(Lee-Thorp et al., 2022)</a>.</p>
+          </li>
+          <li><strong><em>Exact recall can be harder.</em></strong> A causal head with full access to the past can compare each new query with every earlier key. Its key-value (KV) cache grows with the text. Linear Attention changes the scoring rule so the model can instead maintain a fixed-size summary of past keys and values <a class="cite" href="#ref-katharopoulos">(Katharopoulos et al., 2020)</a>. State-space models such as S4 also keep a fixed-size state <a class="cite" href="#ref-gu22">(Gu et al., 2022)</a>.
+            <p>What might a summary lose? Think of having to copy an earlier passage word for word. In a study of 17 language models, differences in recall accounted for 82% of the gap in perplexity, a measure of prediction quality, between Attention and gated-convolution models <a class="cite" href="#ref-arora">(Arora et al., 2024)</a>. Transformers also outperformed the state-space models tested on copying tasks <a class="cite" href="#ref-jelassi">(Jelassi et al., 2024)</a>.</p>
+            <p>Mamba uses the input to decide what to keep in its state <a class="cite" href="#ref-gu23">(Gu and Dao, 2023)</a>. Mamba-2 exploits a mathematical link between state-space models and certain forms of Attention <a class="cite" href="#ref-dao">(Dao and Gu, 2024)</a>. Jamba combines both kinds of layer in one model <a class="cite" href="#ref-lieber">(Lieber et al., 2024)</a>.</p>
+          </li>
+          <li><strong><em>Gains depend on the setting.</em></strong> At 500 million parameters, Primer used a quarter of the training compute of the original T5 architecture in a language modeling experiment <a class="cite" href="#ref-so">(So et al., 2021)</a>. Other changes target generation. Multi-query Attention shrinks the KV cache by sharing keys and values across all heads <a class="cite" href="#ref-shazeer">(Shazeer, 2019)</a>. Grouped-query Attention shares them within groups of heads, retaining much of the speed gain with quality closer to standard multi-head Attention <a class="cite" href="#ref-ainslie">(Ainslie et al., 2023)</a>.
+            <p>Do the gains carry over? When <a class="cite" href="#ref-narang">Narang et al. (2021)</a> tested many published changes in the same codebase on common tasks, most brought no substantial improvement.</p>
+          </li>
         </ul>
         <p>Sutton <a class="cite" href="#ref-sutton">(2019)</a> argued in “The Bitter Lesson” that general methods tend to win when they can put more computation to good use. For these alternatives, a practical question is how much computation each needs to reach the same quality on the same task.</p>
       </div>
@@ -1467,13 +1480,13 @@ th .cite, footer .cite { font-size: 1em; }
         <p><strong>What we learned.</strong></p>
         <ul>
           <li><strong><em>Embeddings need context.</em></strong> Text is split into tokens, and each token starts from its own row of the learned embedding table <i>E</i>, the same in every phrase. On its own, “bank” sits halfway between water and finance (section 1).</li>
-          <li><strong><em>Attention updates each vector with a weighted average.</em></strong> Each token receives a blend of messages from the tokens it may read, with positive weights that add up to 1 (section 2). The weights come from four steps: score each pair with a dot product, scale by <span class="math nowrap">&radic;<i>d</i><sub><i>k</i></sub></span>, normalize with softmax, and mix (section 3).</li>
-          <li><strong><em>Separate vectors for separate jobs.</em></strong> A word must say what it needs, what it offers and what it delivers. When one vector did all three jobs, “bank” gave its clue 37% of the weight, the same share it gave itself (sections 3 and 4). With queries, keys and values computed by <i>W</i><sub>Q</sub>, <i>W</i><sub>K</sub> and <i>W</i><sub>V</sub>, the clue’s share rose to 76.8%. The weights set the proportions; the values supply the content (section 5).</li>
+          <li><strong><em>One head produces a weighted average.</em></strong> For each receiver, score the allowed senders, divide the scores by <span class="math nowrap">&radic;<i>d</i><sub><i>k</i></sub></span> and apply softmax. The resulting weights add up to 1. Use them to mix the messages (sections 2 and 3).</li>
+          <li><strong><em>Attention is not correlation.</em></strong> Pearson correlation is symmetric when defined. Attention weights need not be: “bank” gives “river” 37%, while “river” gives “bank” about 32% (section 4).</li>
+          <li><strong><em>Separate vectors for separate jobs.</em></strong> With the original embeddings, “bank” gave its clue and itself 37% each. With our extra features and separate queries and keys, the clue’s share rose to 76.8%. The values still carried the same messages (section 5).</li>
           <li><strong><em>Matrices are learned, weights are computed.</em></strong> Training adjusts <i>E</i> and the projection matrices, and each head applies the same matrices at every position. The Attention weights are recomputed for every phrase (section 6).</li>
           <li><strong><em>One masked matrix for the whole phrase.</em></strong> Stacking every receiver’s weights gives the Attention matrix <i>A</i>, and <span class="math nowrap"><i>Z</i> = <i>AV</i></span> mixes all values at once. A causal mask stops each token from reading later ones (section 7).</li>
           <li><strong><em>Retrieval is an analogy.</em></strong> The names query, key and value suggest a lookup, but each output is a blend, the scores do not pin down the queries and keys, and not every head retrieves anything (section 8).</li>
           <li><strong><em>The recipe is a set of design choices.</em></strong> A head generates its own mixing weights from its input, much as a hypernetwork generates weights for another network. Alternatives without pairwise scores can do well on many tasks but often struggle with exact recall, and reported gains depend on the setting (section 9).</li>
-          <li><strong><em>Attention is not correlation.</em></strong> A correlation is measured across many observations and is symmetric. An Attention weight belongs to one receiver and one sender in one phrase, and swapping their roles can change it: “bank” gives “river” 37%, while “river” gives “bank” about 32% (section 4).</li>
         </ul>
         <p><strong>The whole recipe.</strong> Putting the pieces together, one head computes:</p>
         <div class="formula">
@@ -1484,6 +1497,7 @@ th .cite, footer .cite { font-size: 1em; }
           </math>
         </div>
         <p class="note">We followed one head in one layer, with hand-picked numbers and no position information. A transformer stacks many layers, and in each one several heads run in parallel before a feed-forward network processes each position separately <a class="cite" href="#ref-vaswani">(Vaswani et al., 2017)</a>.</p>
+        <p>In “the river bank”, the clue came before “bank”. What if it comes later, as in “The bank is flooded”? In <a class="xref" href="https://chermesant.github.io/AC_Tutorials_2_EncodersDecoders/" target="_blank" rel="noopener">Tutorial 2: Encoders and Decoders</a>, we’ll see when “bank” can use that clue and how the answer changes what a model can do.</p>
       </div>
     </div>
   </details>
