@@ -194,14 +194,18 @@ sup { top: -.5em; }
 :is(sub, sup) :is(sub, sup) { font-size: .8em; }
 .formula { display: flex; align-items: center; gap: 12px 24px; flex-wrap: wrap; justify-content: center; padding: 8px 0; }
 .math.nowrap, #multiplication .nowrap { white-space: nowrap; }
-.formula math, math[display="block"], .formula.math, .score-example.math { font-size: 1.38rem; }
-.formula.math.small { font-size: 1.15rem; column-gap: 12px; }
+.formula math, math[display="block"], .formula.math, .formula .math, .formula .vector, .score-example.math { font-size: inherit; }
+.formula.math.small { column-gap: 12px; }
 .accent, .is-receiver { color: var(--role-receiver); }
 .is-sender { color: var(--role-sender); }
 .is-weight { color: var(--role-weight); }
 .note strong { color: var(--cp-text); }
 .vector, .position { white-space: nowrap; }
-.lookup { display: grid; grid-template-columns: 1fr 20px .6fr 20px 1fr 20px 2.8fr; gap: 16px 8px; align-items: center; text-align: center; }
+#tokens .lab, #mixer, #player { padding-block: 14px; }
+#tokens .lab > * + * { margin-top: 10px; }
+#tokens .embedding-map { max-width: 320px; }
+#tokens .meaning { padding-top: 10px; }
+.lookup { display: grid; grid-template-columns: 1fr 20px .6fr 20px 1fr 20px 2.8fr; gap: 10px 8px; align-items: center; text-align: center; }
 .lookup .input-row, .lookup .vector, .lookup .axes { display: flex; gap: 4px; align-items: center; justify-content: center; }
 .lookup .input-row > :first-child { width: clamp(42px, 3vw, 54px); }
 .lookup .num, .lookup .math { white-space: nowrap; }
@@ -232,7 +236,7 @@ sup { top: -.5em; }
 .mix-matrix { --receiver-width: 32%; width: 100%; max-width: 32em; justify-self: center; table-layout: fixed; border-spacing: 0; text-align: center; }
 .mix-matrix col { width: var(--receiver-width); }
 .mix-matrix th { font-weight: 600; }
-.mix-matrix .math { font-size: 1.4em; }
+.mix-matrix .math { font-size: inherit; }
 .mix-matrix thead tr:last-child th { padding-bottom: 8px; }
 .mix-matrix tbody { position: relative; }
 .mix-matrix tbody td { padding: 6px 0; background: var(--cp-surface); }
@@ -242,15 +246,17 @@ sup { top: -.5em; }
 .mix-forms { align-items: stretch; column-gap: clamp(24px, 5vw, 72px); }
 .mix-forms > div { display: grid; grid-template-rows: auto 1fr; place-items: center; gap: 8px; }
 .mix-sources { display: grid; grid-template-columns: 1fr 1fr; text-align: center; gap: 8px; }
-.mix-sources > div { display: grid; gap: 4px; justify-items: center; }
+#mixer > * + *, #player > * + * { margin-top: 6px; }
+#bankMap, #attnMap { max-width: 300px; }
+.mix-sources > div { display: grid; gap: 2px; justify-items: center; }
 .mix-sources .word { font-size: 20px; }
 .mix-sources output { font-weight: 700; }
-#mixer .wires { height: 80px; margin: 8px 0; }
+#mixer .wires { height: 60px; margin: 6px 0; }
 #mixer .wires path { transition: stroke-width .15s; }
 #mixer .wire-wrap { position: relative; }
-#mixer .wire-label { position: absolute; top: 2px; transform: translateX(-50%); font-size: 13px; font-style: italic; color: var(--cp-text-muted); pointer-events: none; }
+#mixer .wire-label { position: absolute; top: -2px; transform: translateX(-50%); font-size: 13px; font-style: italic; color: var(--cp-text-muted); pointer-events: none; }
 #mixer .result { margin-top: 0; text-wrap: balance; }
-#mixer .controls { justify-content: center; padding-top: 12px; border-top: 1px solid var(--cp-border); }
+#mixer .controls { justify-content: center; padding-top: 8px; border-top: 1px solid var(--cp-border); }
 #mixer .controls input { max-width: 360px; }
 #mixPercent { min-width: 4ch; text-align: right; font-weight: 600; }
 #mixer .mix-sources #sender, #senderMessage, #clueLabel { color: var(--role-sender); }
@@ -319,7 +325,7 @@ html[data-clue="savings"] { --savings-dot: var(--role-sender); }
 .lining-arrows .angle { stroke: var(--cp-text-muted); stroke-width: 1.2; }
 .lining-arrows text { font-size: 13px; fill: var(--cp-text-muted); text-anchor: middle; dominant-baseline: central; paint-order: stroke; stroke: var(--cp-surface); stroke-width: 3px; }
 html[data-clue="river"] .lining-arrows .to-savings, html[data-clue="savings"] .lining-arrows .to-river { display: none; }
-#player .mix-map { padding-top: 16px; border-top: 1px solid var(--cp-border); }
+#player .mix-map { padding-top: 8px; border-top: 1px solid var(--cp-border); }
 .lining-arrows #headQkv path { fill: var(--cp-accent); }
 .lining-arrows #headQkvClue path { fill: var(--role-sender); }
 .lining-arrows #headQkvOld path { fill: var(--cp-text-muted); }
@@ -337,7 +343,7 @@ html[data-clue="river"] .lining-arrows .to-savings, html[data-clue="savings"] .l
 #calculation .prose p .math.wrap > span { white-space: nowrap; }
 .rule { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px 32px; }
 .rule .math { white-space: nowrap; }
-.rule math { font-size: 1.12em; }
+.rule math { font-size: inherit; }
 .score-pair { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; text-align: center; gap: 8px; }
 .score-pair > div { display: grid; justify-items: center; gap: 4px; }
 .score-pair b { font-size: 20px; }
@@ -405,15 +411,15 @@ html[data-clue="river"] .lining-arrows .to-savings, html[data-clue="savings"] .l
 .controls input { flex: 1; min-width: 100px; max-width: 280px; height: 36px; margin: 0; }
 .controls .plain { font-size: 14px; color: var(--cp-accent); }
 .explain { margin-inline: auto; text-align: center; font-size: 15px; max-width: none; }
-#player > * + * { margin-top: 10px; }
-#player .explain, #player #try { line-height: 1.45; }
+#player .explain, #player #try { line-height: 1.35; }
+#player .stage { padding-block: 6px; line-height: 1.35; }
 .stage { background: var(--cp-bg-elevated); border-radius: 10px; padding: 10px 12px; }
 .stage .formula { padding: 0 0 4px; }
 .stack { display: grid; grid-template-columns: minmax(0, 1fr); }
 .stack > * { grid-area: 1 / 1; }
 .stack > [aria-hidden] { visibility: hidden; }
 #equation { place-items: center; }
-#total { align-items: center; }
+#total { align-items: center; margin-top: 4px; }
 .stage .word { font-size: 16px; line-height: 1.3; }
 .stage .word .note { display: block; font-weight: 400; }
 .stage .triplet { gap: 4px; }
@@ -554,13 +560,12 @@ th .cite, footer .cite { font-size: 1em; }
   .lesson { font-size: 16px; gap: 16px; }
   .lesson + .lesson { margin-top: 16px; }
   .lab .choice { max-width: 100%; }
-  .lookup { grid-template-columns: 1fr 12px .55fr 12px 1fr 12px 2.8fr; gap: 12px 4px; }
+  .lookup { grid-template-columns: 1fr 12px .55fr 12px 1fr 12px 2.8fr; column-gap: 4px; }
   .lookup .arrow { font-size: 13px; }
   .lookup .input-row > :first-child { width: 32px; }
   .lookup .vector, .lookup .axes { gap: 2px; }
   .lookup .num, .lookup .vector { font-size: 14px; }
   .lookup .vector span, .lookup .axes span { width: clamp(50px, 12vw, 64px); }
-  .formula math, .formula.math, .score-example.math { font-size: 1.15rem; }
   .lookup .subtle { font-size: 13px; }
   .states { border-spacing: 2px 6px; font-size: 14px; }
   .states tr > :last-child { padding-left: 6px; }
@@ -598,7 +603,6 @@ th .cite, footer .cite { font-size: 1em; }
   .score-inputs { font-size: 14px; border-spacing: 2px 4px; }
   .score-inputs td.num { width: 15%; }
   .score-inputs th span { display: block; }
-  .score-example.math { font-size: 17px; }
   #multiplication .group { flex-wrap: wrap; justify-content: center; gap: 8px; }
   #multiplication .group > :first-child { flex-basis: 100%; text-align: center; }
   .weights-grid > span { min-width: 24px; }
