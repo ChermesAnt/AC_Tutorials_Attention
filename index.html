@@ -361,8 +361,12 @@ html[data-clue="river"] .lining-arrows .to-savings, html[data-clue="savings"] .l
 #pairScore { text-align: center; }
 .animating #pairScore { animation: arrive .2s .23s ease-out both; }
 .math-toggle { display: block; color: var(--cp-accent); text-align: left; }
-#inputX { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; }
-.coordinates { display: flex; justify-content: space-around; gap: 4px; flex: 1 0 260px; padding: 10px 4px; background: var(--cp-bg-elevated); border-radius: 8px; }
+#projections { padding-block: 14px; }
+#projections > * + :not(.lab-lead), #matrixWork > * + * { margin-top: 8px; }
+#projections .note { line-height: 1.4; }
+#matrixWork { padding-top: 10px; }
+#inputX { display: flex; flex-wrap: wrap; gap: 4px 20px; align-items: center; }
+.coordinates { display: flex; justify-content: space-around; gap: 4px; flex: 1 0 260px; padding: 5px 4px; background: var(--cp-bg-elevated); border-radius: 8px; }
 .coordinates span { white-space: nowrap; }
 .breakdown { display: grid; grid-template-columns: 1fr 2.8fr auto; align-items: center; gap: 4px 20px; padding: 12px 0; border-top: 1px solid var(--cp-border); }
 .breakdown .math { display: flex; flex-wrap: wrap; column-gap: 16px; }
@@ -372,8 +376,8 @@ html[data-clue="river"] .lining-arrows .to-savings, html[data-clue="savings"] .l
 .animating .breakdown .vector { animation: arrive .2s ease-out both; animation-delay: var(--delay); }
 .breakdown:nth-child(2) { --delay: .2s; }
 .breakdown:nth-child(3) { --delay: .4s; }
-.breakdown .via { display: block; margin-top: 2px; color: var(--cp-text-muted); font-size: 15px; font-weight: 400; }
-#ruleRows .breakdown { cursor: pointer; padding-inline: 10px; margin-inline: -10px; transition: background-color .2s ease-out; }
+.breakdown .via { display: inline-block; white-space: nowrap; color: var(--cp-text-muted); font-size: 15px; font-weight: 400; }
+#ruleRows .breakdown { cursor: pointer; padding: 8px 10px; margin-inline: -10px; line-height: 1.35; transition: background-color .2s ease-out; }
 #ruleRows .breakdown:hover { background: var(--cp-surface-soft); }
 #ruleRows .breakdown:is(:hover, .active) { border-radius: 10px; border-top-color: transparent; }
 #ruleRows .breakdown:is(:hover, .active) + .breakdown { border-top-color: transparent; }
@@ -1195,17 +1199,17 @@ th .cite, footer .cite { font-size: 1em; }
         <div id="inputX"></div>
         <div id="ruleRows">
           <div class="breakdown" data-role="q">
-            <b>Query <i>q</i> <span class="via math"><i>x</i> <i>W</i><sub>Q</sub></span></b>
+            <b>Query <i>q</i> <span class="via math">= <i>x</i> <i>W</i><sub>Q</sub></span></b>
             <div class="math" id="qRule"></div>
             <span class="vector" id="q"></span>
           </div>
           <div class="breakdown" data-role="k">
-            <b>Key <i>k</i> <span class="via math"><i>x</i> <i>W</i><sub>K</sub></span></b>
+            <b>Key <i>k</i> <span class="via math">= <i>x</i> <i>W</i><sub>K</sub></span></b>
             <div class="math" id="kRule"></div>
             <span class="vector" id="k"></span>
           </div>
           <div class="breakdown" data-role="v">
-            <b>Value <i>v</i> <span class="via math"><i>x</i> <i>W</i><sub>V</sub></span></b>
+            <b>Value <i>v</i> <span class="via math">= <i>x</i> <i>W</i><sub>V</sub></span></b>
             <div class="math" id="vRule"></div>
             <span class="vector" id="v"></span>
           </div>
