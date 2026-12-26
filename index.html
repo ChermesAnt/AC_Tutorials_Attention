@@ -658,7 +658,7 @@ th .cite, footer .cite { font-size: 1em; }
   .lookup, .prose .formula { overflow-x: auto; justify-content: safe center; }
   .coordinates { flex-basis: 100%; flex-wrap: wrap; }
 }
-/* Page chrome, the same in all five tutorials. Solid rose means "do this"; an outline or a raised tab means "selected". */
+/* Page chrome, the same in all six tutorials. Solid rose means "do this"; an outline or a raised tab means "selected". */
 html { --edge: color-mix(in srgb, var(--cp-text) 13%, var(--cp-surface)); --track: color-mix(in srgb, var(--cp-text) 7%, transparent); --lift: 0 0 2px rgba(0, 0, 0, .12), 0 1px 2px rgba(0, 0, 0, .14); }
 html[data-theme] body { background-image: none; }
 :focus-visible { outline-width: 2px; outline-offset: 2px; }
@@ -715,7 +715,7 @@ summary:hover::after { border-color: var(--cp-accent); }
 .lab output { border-radius: 0 6px 6px 0; }
 footer { margin-top: 8px; }
 
-@media (max-width: 1240px) {
+@media (max-width: 1340px) {
   .series { gap: 18px; }
   .series a:not([aria-current]) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
@@ -726,7 +726,7 @@ footer { margin-top: 8px; }
 }
 @media (max-width: 620px) {
   header .mast { flex-wrap: wrap; gap: 0 12px; padding-top: 8px; }
-  .series { order: 3; width: 100%; height: 38px; margin: 0; gap: 26px; }
+  .series { order: 3; width: 100%; height: 38px; margin: 0; gap: 14px; }
   .series a { min-width: 24px; justify-content: center; }
 }
 @media (pointer: coarse) {
@@ -792,6 +792,7 @@ footer { margin-top: 8px; }
       <a href="https://chermesant.github.io/AC_Tutorials_3_ThinkingModels/"><b>3</b> <span>Thinking agents</span></a>
       <a href="https://chermesant.github.io/AC_Tutorials_4_ModelTraining/"><b>4</b> <span>Model training</span></a>
       <a href="https://chermesant.github.io/AC_Tutorials_5_Multimodal/"><b>5</b> <span>Multimodal models</span></a>
+      <a href="https://chermesant.github.io/AC_Tutorial_6_DecisionModels/"><b>6</b> <span>Decision models</span></a>
     </nav>
     <button class="plain" id="expand">Expand all</button>
   </div>
@@ -1660,7 +1661,17 @@ document.addEventListener('click', event => {
   const link = event.target.closest('a[href^="#ref-"]');
   if (link) openReferences(link.getAttribute('href'));
 });
-addEventListener('load', () => openReferences(location.hash)?.scrollIntoView({ block: 'center' }));
+// Other tutorials link to sections here, so open the section that the address names.
+function followHash() {
+  const reference = openReferences(location.hash);
+  if (reference) return reference.scrollIntoView({ block: 'center' });
+  const target = location.hash.length > 1 && $(location.hash.slice(1));
+  if (!target) return;
+  for (let box = target.closest('details'); box; box = box.parentElement.closest('details')) box.open = true;
+  target.scrollIntoView();
+}
+addEventListener('load', followHash);
+addEventListener('hashchange', followHash);
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const number = (x, digits = 3) => String(Number(x.toFixed(digits))).replace('-', '\u2212');
 const percent = x => (100 * x).toFixed(1) + '%';
